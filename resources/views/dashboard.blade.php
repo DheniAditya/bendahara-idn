@@ -1,26 +1,22 @@
 @extends('layouts.app')
 @section('title', 'Beranda')
 
-@section('hero')
-    <div class="hero-row">
-        <div>
-            <p class="kicker">{{ \App\Support\TanggalIndonesia::denganHari(now()) }}</p>
-            <h1 class="hero-title">Assalamu'alaikum, {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}</h1>
-            <p class="lead">Proses pengajuan dana: nomor FPA, RKA, dan form PDF langsung dari sini.</p>
-        </div>
-        <div class="hero-actions">
-            <a class="btn primary" href="{{ route('pengajuan.create') }}">+ Buat pengajuan</a>
-            <a class="btn glass" href="{{ route('pengajuan.create', ['mode' => 'dari_pdf']) }}">Proses form PDF masuk</a>
-        </div>
-    </div>
-@endsection
-
 @section('content')
+<div class="page-head">
+    <div>
+        <h1>Assalamu'alaikum, {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}</h1>
+        <p class="muted">{{ \App\Support\TanggalIndonesia::denganHari(now()) }}</p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" href="{{ route('pengajuan.create') }}">+ Buat pengajuan</a>
+        <a class="btn" href="{{ route('pengajuan.create', ['mode' => 'dari_pdf']) }}">Proses form PDF masuk</a>
+    </div>
+</div>
+
 <div class="grid-3">
     <div class="card stat">
-        <span class="stat-label">Draft belum diproses</span>
-        <span class="stat-num">{{ $jumlahDraft }}</span>
-        <p class="hint">Pengajuan yang belum ditulis ke sheet Nomor Pengajuan.</p>
+        <span class="muted">Draft belum diproses</span>
+        <strong>{{ $jumlahDraft }}</strong>
     </div>
     <div class="card">
         <h3>Tanda tangan</h3>
@@ -35,15 +31,15 @@
         </ul>
         <form method="post" action="{{ route('ttd.refresh') }}">
             @csrf
-            <button class="btn light small">Ambil ulang dari Drive</button>
+            <button class="btn small">Ambil ulang dari Drive</button>
         </form>
     </div>
     <div class="card">
         <h3>Tahapan aplikasi</h3>
-        <ol class="stepper vertical">
-            <li class="active"><span class="num-dot">1</span><span>Pengajuan</span></li>
-            <li><span class="num-dot">2</span><span>Surat Pencairan</span></li>
-            <li><span class="num-dot">3</span><span>Uang Saku</span></li>
+        <ol class="plain-ol">
+            <li><strong>Pengajuan</strong> — aktif</li>
+            <li class="muted">Surat Pencairan — tahap 2</li>
+            <li class="muted">Uang Saku — tahap 3</li>
         </ol>
     </div>
 </div>
