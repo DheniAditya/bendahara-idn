@@ -140,10 +140,26 @@ class FormPengajuanPdf
     /** Teks di dalam kotak (koordinat contoh). */
     private function text(float $x1, float $y1, float $x2, float $y2, string $txt, string $align = 'C', string $valign = 'M', bool $fit = false): void
     {
-        $this->pdf->MultiCell(
-            $this->s($x2 - $x1), $this->s($y2 - $y1), $txt, 0, $align, false, 1,
-            $this->x($x1), $this->y($y1), true, 0, false, true, $this->s($y2 - $y1), $valign, $fit,
-        );
+        $w = $this->s($x2 - $x1);
+        $h = $this->s($y2 - $y1);
+        $x = $this->x($x1);
+        $y = $this->y($y1);
+        $pdf = $this->pdf;
+        // Tinggi satu baris tulisan. TCPDF tidak mencetak apa pun bila maxh
+        // lebih kecil dari satu baris, jadi kotak pendek / rata atas dicetak tanpa maxh.
+        $baris = $pdf->getFontSize() * $pdf->getCellHeightRatio();
+
+        if ($valign === 'T' || $h < $baris + 0.5) {
+            if ($valign !== 'T') {
+                $tinggi = $pdf->getStringHeight($w, $txt);
+                $y += ($valign === 'B' ? $h - $tinggi : ($h - $tinggi) / 2);
+            }
+            $pdf->MultiCell($w, 0, $txt, 0, $align, false, 1, $x, $y, true, 0, false, true, 0, 'T', false);
+
+            return;
+        }
+
+        $pdf->MultiCell($w, $h, $txt, 0, $align, false, 1, $x, $y, true, 0, false, true, $h, $valign, $fit);
     }
 
     /** Kotak bergaris (opsional berisi warna). */
@@ -296,7 +312,7 @@ class FormPengajuanPdf
     {
         $this->font('R', 6.3);
         $this->text(210, 327.3, 275, 334, 'Ditransfer ke', 'L', 'T');
-        $baris = [$p->bank, $p->rekening_nomor, 'A/N '.$p->rekening_nama];
+        $baris = [$p->bank, 'a/n '.$p->rekening_nama, $p->rekening_nomor];
         foreach ($baris as $i => $txt) {
             $top = 330.2 + $i * 7.6;
             $this->text(277, $top, 600, $top + 7.2, $txt, 'L', 'T');
