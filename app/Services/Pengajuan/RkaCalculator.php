@@ -5,10 +5,11 @@ namespace App\Services\Pengajuan;
 /**
  * Menghitung Pagu / Total Terpakai / Sisa dan sel yang harus ditulis di RKA.
  *
- * Lingkup:
- * - $targetRow null  → gabungan semua baris kode (Pagu = jumlah kolom Jumlah semua baris,
- *                       Terpakai = semua nominal pengajuan pada kode itu, semua baris & slot).
- * - $targetRow angka → satu baris rincian (Pagu = Jumlah baris itu, Terpakai = slot baris itu).
+ * Patokannya KODE RKA, bukan baris: satu kode bisa punya beberapa baris rincian.
+ * - Pagu      = jumlah kolom Jumlah semua baris kode itu.
+ * - Terpakai  = semua nominal pengajuan sebelumnya pada kode itu (semua baris & slot).
+ * - $targetRow hanya menentukan baris tempat nomor/nominal ditulis
+ *   (null = baris pertama kode yang slotnya masih kosong).
  */
 class RkaCalculator
 {
@@ -28,15 +29,17 @@ class RkaCalculator
             return $hasil;
         }
 
+        $scope = $rows;
+        // Urutan pencarian slot: baris pilihan dulu, lalu baris lain kode yang sama.
+        $urutan = $rows;
         if ($targetRow !== null) {
-            $scope = array_values(array_filter($rows, fn ($r) => $r['row'] === $targetRow));
-            if (! $scope) {
+            $dipilih = array_values(array_filter($rows, fn ($r) => $r['row'] === $targetRow));
+            if (! $dipilih) {
                 $hasil['error'] = "Baris {$targetRow} bukan milik kode {$kode} di tab {$tab->title}.";
 
                 return $hasil;
             }
-        } else {
-            $scope = $rows;
+            $urutan = array_merge($dipilih, array_values(array_filter($rows, fn ($r) => $r['row'] !== $targetRow)));
         }
 
         $pagu = array_sum(array_column($scope, 'jumlah'));
@@ -57,9 +60,9 @@ class RkaCalculator
             return $hasil;
         }
 
-        // Cari slot kosong: baris pertama lingkup slot I, lalu slot II, lalu baris berikutnya.
+        // Cari slot kosong: slot I lalu slot II tiap baris, sesuai urutan di atas.
         $pilih = null;
-        foreach ($scope as $r) {
+        foreach ($urutan as $r) {
             if ($r['no1'] === '' && $r['nom1'] === 0) {
                 $pilih = [$r, 'I'];
                 break;
@@ -70,7 +73,7 @@ class RkaCalculator
             }
         }
         if (! $pilih) {
-            $hasil['error'] = 'Semua slot pengajuan pada '.($targetRow ? "baris {$targetRow}" : "kode {$kode}").' sudah terisi. RKA tidak ditulis.';
+            $hasil['error'] = "Semua slot pengajuan pada kode {$kode} sudah terisi. RKA tidak ditulis.";
 
             return $hasil;
         }

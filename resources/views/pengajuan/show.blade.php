@@ -56,7 +56,7 @@
             @elseif($rka)
                 <table class="kv">
                     <tr><th>Kode</th><td class="mono">{{ $p->rka_kode }} <span class="badge">{{ $rka['tab'] ?? $p->rka_tab }}</span>
-                        <small class="muted">{{ $p->rka_row ? 'baris '.$p->rka_row : 'gabungan semua baris' }}</small></td></tr>
+                        <small class="muted">{{ $p->rka_row ? 'ditulis di baris '.$p->rka_row : 'baris otomatis' }}</small></td></tr>
                     @isset($rka['pagu'])
                     <tr><th>Pagu</th><td>{{ Rupiah::format($rka['pagu']) }}</td></tr>
                     <tr><th>Total terpakai</th><td>{{ Rupiah::format($rka['terpakai']) }}</td></tr>

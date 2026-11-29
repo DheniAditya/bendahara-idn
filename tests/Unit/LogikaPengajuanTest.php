@@ -100,12 +100,25 @@ class LogikaPengajuanTest extends TestCase
         $this->assertSame(['R4' => 'FPA/SLO/2026/0675', 'S4' => 2000000, 'T4' => '=SUM(I4:I5)-P4-S4'], $p['cells']);
     }
 
+    public function test_rka_baris_pilihan_tetap_hitung_seluruh_kode(): void
+    {
+        // Ditulis di baris 5, tetapi Pagu & Terpakai tetap seluruh kode XI/050.
+        $p = RkaCalculator::plan($this->tabNovember(), 'RKA/IDN-SLO/2026/XI/050', 5, 9500000, 'N');
+        $this->assertSame(20000000, $p['pagu']);
+        $this->assertSame(1000000, $p['terpakai']);
+        $this->assertSame(9500000, $p['sisa']);
+        $this->assertSame(['O5' => 'N', 'P5' => 9500000, 'Q5' => '=SUM(I4:I5)-P4-P5'], $p['cells']);
+    }
+
     public function test_rka_slot_dua_satu_baris_dan_melebihi(): void
     {
-        $tab = $this->tabNovember();
-        $p = RkaCalculator::plan($tab, 'RKA/IDN-SLO/2026/XI/050', 4, 9500000, 'N');
-        $this->assertSame(['R4' => 'N', 'S4' => 9500000, 'T4' => '=Q4-S4'], $p['cells']);
-        $this->assertSame(-500000, $p['sisa']);
+        $tab = RkaTab::fromValues('November', [
+            ['Kode Anggaran', 'Jumlah', 'No Pengajuan', 'Nominal Pengajuan', 'Sisa', 'No Pengajuan II', 'Nominal Pengajuan II', 'Sisa II'],
+            ['RKA/X/1', 1000000, 'FPA/1', 600000, '', '', '', ''],
+        ]);
+        $p = RkaCalculator::plan($tab, 'RKA/X/1', null, 500000, 'N');
+        $this->assertSame(['F2' => 'N', 'G2' => 500000, 'H2' => '=E2-G2'], $p['cells']);
+        $this->assertSame(-100000, $p['sisa']);
         $this->assertSame('melebihi', $p['status']);
     }
 

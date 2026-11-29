@@ -50,14 +50,14 @@ Jangan membagikan file `.env` dan `database.sqlite`.
 Alur:
 
 1. **Buat pengajuan** (dari nol) atau **Proses form PDF masuk** (unggah PDF dari pengaju, salin datanya ke form — tahap 1 masih input manual).
-2. Isi perihal, rincian, rekening, sumber dana; cari & pilih **kode RKA** (tab bulan berjalan lalu bulan lalu) — seluruh kode (gabungan) atau satu baris rincian — atau tandai **Non RKA** (Titipan selalu Non RKA).
+2. Isi perihal, rincian, rekening, sumber dana; cari & pilih **kode RKA** (tab bulan berjalan lalu bulan lalu) (baris tempat menulis bisa otomatis atau dipilih) atau tandai **Non RKA** (Titipan selalu Non RKA).
 3. Simpan draft → halaman detail menampilkan **rencana**: nomor berikutnya, baris sheet, Pagu/Terpakai/Sisa, sel RKA yang akan ditulis, dan peringatan (pengajuan ganda, melebihi RKA, slot penuh).
 4. **Proses** → menulis sheet *Nomor Pengajuan* (A:C dan E:G; kolom D & H tidak disentuh), menulis RKA (No/Nominal/Sisa slot I atau II, rumus Sisa), lalu membuat form PDF.
 5. Unduh PDF `Form Pengajuan Solo - <Digunakan Untuk>.pdf`.
 
 Aturan perhitungan RKA:
 
-- **Pagu** = kolom Jumlah (gabungan: jumlah semua baris kode). **Total Terpakai** = semua nominal pengajuan sebelumnya dalam lingkup yang sama (semua baris & slot bila gabungan). **Sisa** = Pagu − Terpakai − Nilai Pengajuan.
+- Patokannya **kode RKA**, bukan baris. **Pagu** = jumlah kolom Jumlah semua baris kode itu. **Total Terpakai** = semua nominal pengajuan sebelumnya pada kode itu (semua baris & slot). **Sisa** = Pagu − Terpakai − Nilai Pengajuan.
 - Slot I kosong → `=I{r}-P{r}` (gabungan: `=SUM(I{r1}:I{rN})-P{r}`); slot II → `=Q{r}-S{r}`; kasus lain memakai rumus umum `=<pagu>-<semua nominal sebelumnya>-<nominal ini>`.
 - Kolom dicari dari **judul header**, bukan huruf kolom.
 - Sisa negatif tetap ditulis, form dicentang **Melebihi RKA**.

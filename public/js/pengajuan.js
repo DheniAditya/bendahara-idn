@@ -208,9 +208,10 @@
         const sel = rowInput.value;
         detail.innerHTML = `
             <p><strong class="mono">${esc(r.kode)}</strong> — ${esc(r.nama)} <span class="badge">${esc(r.tab)}</span></p>
+            <p class="muted small">Pagu ${rupiah(r.pagu)} (jumlah ${r.rows.length} baris) · Terpakai ${rupiah(r.terpakai)}. Pilih baris tempat nomor pengajuan ditulis:</p>
             <div class="rka-rows">
                 <label><input type="radio" name="_rka_scope" value="" ${sel === '' ? 'checked' : ''}>
-                    <span><strong>Seluruh kode</strong> (gabungan ${r.rows.length} baris) — Pagu ${rupiah(r.pagu)}, terpakai ${rupiah(r.terpakai)}</span></label>
+                    <span><strong>Otomatis</strong> — baris pertama yang slotnya masih kosong</span></label>
                 ${r.rows.map((x) => `
                 <label><input type="radio" name="_rka_scope" value="${x.row}" ${String(x.row) === sel ? 'checked' : ''}>
                     <span>Baris ${x.row}: ${esc(x.detail)} — ${rupiah(x.jumlah)} <small class="muted">(${slotText(x)})</small></span></label>`).join('')}
@@ -226,10 +227,9 @@
     function updateRkaPreview() {
         const el = $('#rka-preview');
         if (!el || !current) return;
-        const row = rowInput.value;
-        const scope = row === '' ? current.rows : current.rows.filter((x) => String(x.row) === row);
-        const pagu = scope.reduce((a, x) => a + x.jumlah, 0);
-        const terpakai = scope.reduce((a, x) => a + x.nom1 + x.nom2, 0);
+        // Patokan kode RKA: semua baris kode dijumlahkan.
+        const pagu = current.pagu;
+        const terpakai = current.terpakai;
         const sisa = pagu - terpakai - total;
         el.className = 'rka-preview ' + (sisa < 0 ? 'bad' : 'good');
         el.innerHTML = `Pagu ${rupiah(pagu)} − Terpakai ${rupiah(terpakai)} − Pengajuan ${rupiah(total)} = <strong>${rupiah(sisa)}</strong> → ${sisa < 0 ? 'Melebihi RKA' : 'Sesuai RKA'}`;
