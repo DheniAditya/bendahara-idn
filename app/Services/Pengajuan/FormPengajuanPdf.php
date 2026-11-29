@@ -193,6 +193,11 @@ class FormPengajuanPdf
             $this->text(318, $top, 618, $top + $size * 1.15, $txt, 'C', 'T');
         }
         $this->color([0, 0, 0]);
+
+        // Garis pemisah di bawah kop dan logo, selebar tabel.
+        $this->pdf->SetDrawColor(0, 0, 0);
+        $this->pdf->SetLineWidth(0.75);
+        $this->pdf->Line($this->x(134), $this->y(104.5), $this->x(754.8), $this->y(104.5));
     }
 
     private function header(Pengajuan $p): void
