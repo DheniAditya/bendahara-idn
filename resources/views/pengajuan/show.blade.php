@@ -8,25 +8,50 @@
     $nomorPlan = $plan['nomor'] ?? null;
 @endphp
 
+@section('hero')
+    <div class="hero-row">
+        <div>
+            <p class="kicker mono">{{ $p->nomor ?? 'Belum bernomor' }}</p>
+            <h1 class="hero-title">{{ $p->digunakan_untuk }}</h1>
+            <p class="lead">{{ TanggalIndonesia::denganHari($p->tanggal) }} · {{ $p->sumber_dana }} · <strong>{{ $p->totalRupiah() }}</strong></p>
+        </div>
+        <div class="hero-actions">
+            <a class="btn glass" href="{{ route('pengajuan.edit', $p) }}">Ubah</a>
+            @if($p->isProcessed())
+                <a class="btn primary" href="{{ route('pengajuan.pdf', [$p, 'unduh' => 1]) }}">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Unduh PDF</a>
+            @else
+                <form method="post" action="{{ route('pengajuan.proses', $p) }}"
+                      onsubmit="return confirm('Tulis ke sheet Nomor Pengajuan{{ $p->isNonRka() ? '' : ' dan RKA' }} sekarang?')">
+                    @csrf
+                    <button class="btn primary" @disabled($planError)>{{ $p->processed_sheet_at ? 'Lanjutkan proses RKA' : 'Proses' }}
+                        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg></button>
+                </form>
+            @endif
+        </div>
+    </div>
+@endsection
+
+@php
+    $langkah = [
+        ['Data pengajuan', $p->total > 0 && $p->digunakan_untuk !== ''],
+        ['Kode RKA', $p->isNonRka() || filled($p->rka_kode)],
+        ['Tulis ke Sheets', $p->isProcessed()],
+        ['Unduh PDF', $p->isProcessed() && $p->pdf_generated_at && $p->processed_sheet_at && $p->pdf_generated_at->gte($p->processed_sheet_at)],
+    ];
+    $aktif = collect($langkah)->search(fn ($l) => ! $l[1]);
+    $aktif = $aktif === false ? 3 : $aktif;
+@endphp
+
 @section('content')
-<div class="page-head">
-    <div>
-        <p class="muted mono">{{ $p->nomor ?? 'Belum bernomor' }}</p>
-        <h1>{{ $p->digunakan_untuk }}</h1>
-        <p class="muted">{{ TanggalIndonesia::denganHari($p->tanggal) }} · {{ $p->sumber_dana }} · {{ $p->totalRupiah() }}</p>
-    </div>
-    <div class="actions">
-        <a class="btn" href="{{ route('pengajuan.edit', $p) }}">Ubah</a>
-        @if($p->isProcessed())
-            <a class="btn primary" href="{{ route('pengajuan.pdf', [$p, 'unduh' => 1]) }}">Unduh PDF</a>
-        @else
-            <form method="post" action="{{ route('pengajuan.proses', $p) }}"
-                  onsubmit="return confirm('Tulis ke sheet Nomor Pengajuan{{ $p->isNonRka() ? '' : ' dan RKA' }} sekarang?')">
-                @csrf
-                <button class="btn primary" @disabled($planError)>{{ $p->processed_sheet_at ? 'Lanjutkan proses RKA' : 'Proses' }}</button>
-            </form>
-        @endif
-    </div>
+<div class="card">
+    <ol class="stepper" aria-label="Status pengajuan">
+        @foreach($langkah as $i => [$label, $selesai])
+            <li @class(['done' => $selesai && $i !== $aktif, 'active' => $i === $aktif])>
+                <span class="num-dot">{{ $selesai && $i !== $aktif ? '✓' : $i + 1 }}</span><span class="lbl">{{ $label }}</span>
+            </li>
+        @endforeach
+    </ol>
 </div>
 
 @if($p->catatan_proses)

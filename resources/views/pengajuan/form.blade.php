@@ -11,21 +11,32 @@
         || blank($p->rekening_nomor) || ! $p->total;
 @endphp
 
-@section('content')
-<div class="page-head">
-    <div>
-        <h1>{{ $p->exists ? 'Ubah pengajuan' : ($mode === 'dari_pdf' ? 'Proses form PDF masuk' : 'Buat pengajuan baru') }}</h1>
-        <p class="muted">
-            @if($mode === 'dari_pdf')
-                Data dibaca dari form pengaju. Pilih kode RKA, lalu simpan. Saat diproses, nomor, angka RKA, status, dan tanda tangan diisi langsung di atas form asli.
-            @else
-                Isi data pengajuan. Nomor FPA dan data RKA diisi otomatis saat diproses.
-            @endif
-        </p>
+@section('hero')
+    <div class="hero-row">
+        <div>
+            <p class="kicker">{{ $mode === 'dari_pdf' ? 'Form PDF masuk' : 'Pengajuan dana' }}</p>
+            <h1 class="hero-title">
+                @if($mode === 'dari_pdf')
+                    {{ $p->digunakan_untuk ?: 'Proses form PDF masuk' }}
+                @else
+                    {{ $p->exists ? 'Ubah pengajuan' : 'Buat pengajuan baru' }}
+                @endif
+            </h1>
+            <p class="lead">
+                @if($mode === 'dari_pdf')
+                    Periksa hasil baca form, pilih kode RKA, lalu simpan. Saat diproses, nomor, angka RKA, status, dan tanda tangan diisi langsung di atas form asli.
+                @else
+                    Isi data pengajuan. Nomor FPA dan data RKA diisi otomatis saat diproses.
+                @endif
+            </p>
+        </div>
+        @if($p->exists)
+            <div class="hero-actions"><a class="btn glass" href="{{ route('pengajuan.show', $p) }}">Batal</a></div>
+        @endif
     </div>
-    @if($p->exists)<a class="btn" href="{{ route('pengajuan.show', $p) }}">Batal</a>@endif
-</div>
+@endsection
 
+@section('content')
 @if($p->processed_sheet_at)
     <div class="flash warn">Pengajuan ini sudah diproses ({{ $p->nomor }}). Perubahan di sini hanya memengaruhi PDF, tidak mengubah sheet Nomor Pengajuan / RKA.</div>
 @endif
