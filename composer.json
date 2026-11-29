@@ -4,12 +4,13 @@
     "description": "Aplikasi Bendahara IDN Boarding School Solo (lokal, Laravel).",
     "license": "proprietary",
     "require": {
-        "php": "^8.2",
         "ext-gd": "*",
         "ext-pdo_sqlite": "*",
+        "php": "^8.2",
         "google/apiclient": "^2.18",
         "laravel/framework": "^12.0",
         "setasign/fpdi": "^2.6",
+        "smalot/pdfparser": "^2.12",
         "tecnickcom/tcpdf": "^6.7"
     },
     "require-dev": {

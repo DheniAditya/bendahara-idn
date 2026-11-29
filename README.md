@@ -49,11 +49,16 @@ Jangan membagikan file `.env` dan `database.sqlite`.
 
 Alur:
 
-1. **Buat pengajuan** (dari nol) atau **Proses form PDF masuk** (unggah PDF dari pengaju, salin datanya ke form — tahap 1 masih input manual).
+1. **Buat pengajuan** (dari nol), atau **Proses form PDF masuk**: unggah PDF dari pengaju; perihal, tanggal, rincian, total,
+   sumber dana, dan rekening dibaca otomatis dari teks & garis tabel PDF (tanpa AI). Data bisa dikoreksi di bagian "Koreksi data".
 2. Isi perihal, rincian, rekening, sumber dana; cari & pilih **kode RKA** (tab bulan berjalan lalu bulan lalu) (baris tempat menulis bisa otomatis atau dipilih) atau tandai **Non RKA** (Titipan selalu Non RKA).
 3. Simpan draft → halaman detail menampilkan **rencana**: nomor berikutnya, baris sheet, Pagu/Terpakai/Sisa, sel RKA yang akan ditulis, dan peringatan (pengajuan ganda, melebihi RKA, slot penuh).
 4. **Proses** → menulis sheet *Nomor Pengajuan* (A:C dan E:G; kolom D & H tidak disentuh), menulis RKA (No/Nominal/Sisa slot I atau II, rumus Sisa), lalu membuat form PDF.
 5. Unduh PDF `Form Pengajuan Solo - <Digunakan Untuk>.pdf`.
+   - Form buatan aplikasi dibuat dari nol (layout sama dengan template).
+   - Form dari pengaju diisi **langsung di atas PDF aslinya**: nomor, Kesesuaian Anggaran RKA, centang status,
+     terbilang (bila kosong/error), dan tanda tangan pada kolom yang belum bertanda tangan. Halaman lain ikut tersalin.
+     Bila form tidak bisa dibaca, aplikasi membuat ulang form dengan layout standar dan memberi catatan.
 
 Aturan perhitungan RKA:
 

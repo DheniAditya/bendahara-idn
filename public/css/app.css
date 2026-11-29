@@ -162,3 +162,17 @@ ul.plain li { padding: .2rem 0; }
 
 .login-card { max-width: 420px; margin: 12vh auto; text-align: center; padding: 2rem; }
 .login-card .btn { margin: 1.2rem 0 .6rem; }
+
+/* Proses form PDF masuk */
+.upload-card { max-width: 640px; display: grid; gap: 1rem; }
+.dropzone {
+    display: grid; gap: .3rem; place-items: center; text-align: center; padding: 2.5rem 1rem;
+    border: 2px dashed #c3c9d4; border-radius: 10px; background: #fafbfc; cursor: pointer;
+}
+.dropzone.over, .dropzone:hover { border-color: var(--primary); background: #f1f6fb; }
+.dropzone input[type=file] { width: auto; border: 0; }
+details.koreksi > summary { cursor: pointer; font-weight: 600; }
+details.koreksi[open] > summary { margin-bottom: .8rem; }
+details.koreksi > .card { border: 0; padding: 0; margin: 0 0 1rem; }
+.table.compact th, .table.compact td { padding: .3rem .45rem; font-size: .88rem; }
+.ringkasan .kv { margin-bottom: .8rem; }

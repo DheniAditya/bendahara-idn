@@ -3,14 +3,13 @@
 namespace App\Services\Pengajuan;
 
 use App\Models\Pengajuan;
+use App\Services\Pdf\PdfAttachments;
+use App\Services\Pdf\PdfFonts;
 use App\Support\Rupiah;
 use App\Support\TanggalIndonesia;
 use App\Support\Terbilang;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use setasign\Fpdi\Tcpdf\Fpdi;
-use TCPDF_FONTS;
-use Throwable;
 
 /**
  * Membuat Form Pengajuan Dana (A4 landscape, kop Yayasan IDN) dari nol dengan
@@ -104,27 +103,7 @@ class FormPengajuanPdf
 
     private function registerFonts(): void
     {
-        $dir = storage_path('app/private/tcpdf-fonts/');
-        File::ensureDirectoryExists($dir);
-        $map = [
-            'R' => 'Caladea-Regular.ttf',
-            'B' => 'Caladea-Bold.ttf',
-            'I' => 'Caladea-Italic.ttf',
-            'BI' => 'Caladea-BoldItalic.ttf',
-        ];
-        foreach ($map as $gaya => $ttf) {
-            // Penamaan sama dengan TCPDF: "Caladea-Bold.ttf" → "caladeab".
-            $nama = preg_replace('/[^a-z0-9_]/', '', strtolower(pathinfo($ttf, PATHINFO_FILENAME)));
-            $nama = str_replace(['bold', 'oblique', 'italic', 'regular'], ['b', 'i', 'i', ''], $nama);
-            if (! is_file($dir.$nama.'.php')) {
-                $nama = TCPDF_FONTS::addTTFfont(resource_path('fonts/'.$ttf), 'TrueTypeUnicode', '', 32, $dir);
-                if (! $nama) {
-                    throw new \RuntimeException("Gagal memasang font {$ttf} untuk TCPDF.");
-                }
-            }
-            $this->pdf->AddFont($nama, '', $dir.$nama.'.php');
-            $this->fonts[$gaya] = $nama;
-        }
+        $this->fonts = PdfFonts::register($this->pdf);
     }
 
     private function font(string $gaya, float $size, bool $underline = false): void
@@ -464,38 +443,8 @@ class FormPengajuanPdf
         }
     }
 
-    /** Gabungkan lampiran (PDF / gambar) di belakang form. */
     private function appendAttachments(Pengajuan $p): void
     {
-        $pdf = $this->pdf;
-        foreach ($p->lampiran_files ?? [] as $f) {
-            $path = Storage::disk('local')->path($f['path']);
-            if (! is_file($path)) {
-                continue;
-            }
-            $nama = $f['name'] ?? basename($path);
-            $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-            try {
-                if ($ext === 'pdf') {
-                    $n = $pdf->setSourceFile($path);
-                    for ($i = 1; $i <= $n; $i++) {
-                        $tpl = $pdf->importPage($i);
-                        $size = $pdf->getTemplateSize($tpl);
-                        $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
-                        $pdf->useTemplate($tpl);
-                    }
-                } elseif (in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
-                    [$iw, $ih] = getimagesize($path);
-                    $orient = $iw > $ih ? 'L' : 'P';
-                    $pdf->AddPage($orient, 'A4');
-                    $m = 28;
-                    $pdf->Image($path, $m, $m, $pdf->getPageWidth() - 2 * $m, $pdf->getPageHeight() - 2 * $m,
-                        '', '', '', true, 300, '', false, false, 0, 'CM');
-                }
-            } catch (Throwable $e) {
-                $this->warnings[] = "Lampiran \"{$nama}\" tidak bisa digabung ({$e->getMessage()}). "
-                    .'Coba simpan ulang PDF-nya (Print → Save as PDF) atau unggah sebagai gambar.';
-            }
-        }
+        array_push($this->warnings, ...PdfAttachments::append($this->pdf, $p));
     }
 }

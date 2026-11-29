@@ -6,6 +6,9 @@
     $items = old('items', $items);
     if (! $items) { $items = [['jenis' => '', 'spesifikasi' => '', 'volume' => 1, 'satuan' => '', 'harga' => '']]; }
     $tgl = fn ($v) => $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : $v;
+    // Bagian koreksi dibuka bila ada data penting yang belum terbaca atau validasi gagal.
+    $perluKoreksi = $errors->any() || blank($p->digunakan_untuk) || blank($p->bank) || blank($p->rekening_nama)
+        || blank($p->rekening_nomor) || ! $p->total;
 @endphp
 
 @section('content')
@@ -14,7 +17,7 @@
         <h1>{{ $p->exists ? 'Ubah pengajuan' : ($mode === 'dari_pdf' ? 'Proses form PDF masuk' : 'Buat pengajuan baru') }}</h1>
         <p class="muted">
             @if($mode === 'dari_pdf')
-                Unggah form dari pengaju, lalu salin datanya ke isian di bawah. Form akan dibuat ulang dengan nomor, data RKA, dan tanda tangan.
+                Data dibaca dari form pengaju. Pilih kode RKA, lalu simpan. Saat diproses, nomor, angka RKA, status, dan tanda tangan diisi langsung di atas form asli.
             @else
                 Isi data pengajuan. Nomor FPA dan data RKA diisi otomatis saat diproses.
             @endif
@@ -37,110 +40,32 @@
     @if($mode === 'dari_pdf')
     <aside class="preview card">
         <label class="field">
-            <span>Form PDF dari pengaju</span>
+            <span>Ganti file form <small class="muted">(opsional)</small></span>
             <input type="file" name="sumber_pdf" accept="application/pdf" id="sumber_pdf">
         </label>
         <iframe id="pdf-preview" title="Pratinjau form"
                 @if($p->sumber_pdf_path) src="{{ route('pengajuan.berkas', [$p, 'sumber']) }}" @endif></iframe>
-        @unless($reader->isAutomatic())
-            <p class="hint">Data dibaca manual: salin isi form ke kolom di sebelah kanan.</p>
-        @endunless
     </aside>
     @endif
 
     <div class="form-main">
+        @if($mode === 'dari_pdf')
+            @include('pengajuan._ringkasan')
+            @include('pengajuan._rka')
+            <details class="card koreksi" @if($perluKoreksi) open @endif>
+                <summary>Koreksi data hasil baca <small class="muted">(buka bila ada yang salah terbaca)</small></summary>
+                @include('pengajuan._data')
+            </details>
+        @else
+            @include('pengajuan._data')
+            @include('pengajuan._rka')
+        @endif
         <section class="card">
-            <h3>Data pengajuan</h3>
-            <div class="grid-4">
-                <label class="field"><span>Tanggal permintaan</span>
-                    <input type="date" name="tanggal" value="{{ old('tanggal', $tgl($p->tanggal)) }}" required id="tanggal"></label>
-                <label class="field"><span>Diperlukan tanggal</span>
-                    <input type="date" name="diperlukan_tanggal" value="{{ old('diperlukan_tanggal', $tgl($p->diperlukan_tanggal)) }}" required id="diperlukan"></label>
-                <label class="field"><span>Permintaan dari</span>
-                    <input name="permintaan_dari" value="{{ old('permintaan_dari', $p->permintaan_dari) }}" required list="list-unit"></label>
-                <label class="field"><span>Sumber dana</span>
-                    <select name="sumber_dana" id="sumber_dana">
-                        @foreach(config('bendahara.sumber_dana') as $s)
-                            <option @selected(old('sumber_dana', $p->sumber_dana) === $s)>{{ $s }}</option>
-                        @endforeach
-                    </select></label>
-            </div>
-            <datalist id="list-unit"><option>SMP SMK</option><option>SMP</option><option>SMK</option><option>ASRAMA</option></datalist>
-            <label class="field"><span>Digunakan untuk (perihal)</span>
-                <input name="digunakan_untuk" value="{{ old('digunakan_untuk', $p->digunakan_untuk) }}" required maxlength="200"
-                       placeholder="mis. Biaya Makan 16 - 22 November 2026" id="digunakan_untuk"></label>
-            <label class="field"><span>Alasan kebutuhan <small class="muted">(kosongkan = "Anggaran Untuk &lt;perihal&gt;")</small></span>
-                <input name="alasan_kebutuhan" value="{{ old('alasan_kebutuhan', $p->alasan_kebutuhan) }}" maxlength="500"></label>
-        </section>
-
-        <section class="card">
-            <div class="card-head">
-                <h3>Rincian</h3>
-                <button type="button" class="btn small" id="add-item">+ Baris</button>
-            </div>
-            <div class="table-wrap">
-            <table class="table items" id="items">
-                <thead><tr>
-                    <th style="width:2.5rem">No</th><th>Jenis barang</th><th>Spesifikasi</th>
-                    <th style="width:6rem">Volume</th><th style="width:7rem">Satuan</th>
-                    <th style="width:10rem">Harga</th><th class="num" style="width:9rem">Jumlah</th><th style="width:2rem"></th>
-                </tr></thead>
-                <tbody></tbody>
-                <tfoot><tr>
-                    <th colspan="6" class="num">TOTAL</th><th class="num" id="total">Rp0</th><th></th>
-                </tr></tfoot>
-            </table>
-            </div>
-            <p class="muted terbilang" id="terbilang"></p>
-        </section>
-
-        <section class="card">
-            <h3>Rekening tujuan</h3>
-            <div class="grid-3">
-                <label class="field"><span>Bank</span>
-                    <input name="bank" value="{{ old('bank', $p->bank) }}" required placeholder="BSI / BCA / ..."></label>
-                <label class="field"><span>Nomor rekening</span>
-                    <input name="rekening_nomor" value="{{ old('rekening_nomor', $p->rekening_nomor) }}" required placeholder="(014) 5726259221"></label>
-                <label class="field"><span>Atas nama</span>
-                    <input name="rekening_nama" value="{{ old('rekening_nama', $p->rekening_nama) }}" required></label>
-            </div>
-            <div class="chips">
-                <button type="button" class="chip" data-rek='{"bank":"BSI","rekening_nomor":"7202954884","rekening_nama":"Deni Aditya Warman"}'>BSI · Deni Aditya Warman</button>
-                <button type="button" class="chip" data-rek='{"bank":"BCA","rekening_nomor":"(014) 5726259221","rekening_nama":"IDN EDU WISATA PT"}'>BCA · IDN EDU WISATA PT (katering)</button>
-            </div>
-        </section>
-
-        <section class="card" id="rka-section">
-            <h3>Kesesuaian anggaran RKA</h3>
-            <div class="seg">
-                <label><input type="radio" name="rka_mode" value="rka" @checked(old('rka_mode', $p->rka_mode) !== 'non_rka')> Pakai RKA</label>
-                <label><input type="radio" name="rka_mode" value="non_rka" @checked(old('rka_mode', $p->rka_mode) === 'non_rka')> Non RKA</label>
-                <span class="muted" id="titipan-note" hidden>Sumber Titipan selalu Non RKA.</span>
-            </div>
-
-            <div id="rka-box">
-                <input type="hidden" name="rka_tab" id="rka_tab" value="{{ old('rka_tab', $p->rka_tab) }}">
-                <input type="hidden" name="rka_row" id="rka_row" value="{{ old('rka_row', $p->rka_row) }}">
-                <div class="grid-2">
-                    <label class="field"><span>Cari di RKA (bulan ini &amp; bulan lalu)</span>
-                        <span class="input-btn">
-                            <input id="rka-q" placeholder="kata kunci, mis. biaya makan pekan 3">
-                            <button type="button" class="btn small" id="rka-search">Cari</button>
-                        </span></label>
-                    <label class="field"><span>Kode anggaran RKA</span>
-                        <span class="input-btn">
-                            <input name="rka_kode" id="rka_kode" value="{{ old('rka_kode', $p->rka_kode) }}" placeholder="RKA/IDN-SLO/2026/XI/041">
-                            <button type="button" class="btn small" id="rka-check">Cek</button>
-                        </span></label>
-                </div>
-                <div id="rka-results" class="rka-results"></div>
-                <div id="rka-detail" class="rka-detail"></div>
-            </div>
-        </section>
-
-        <section class="card">
-            <h3>Tanda tangan &amp; lampiran</h3>
+            <h3>{{ $mode === 'dari_pdf' ? 'Lampiran tambahan' : 'Tanda tangan & lampiran' }}</h3>
             <div class="grid-2">
+                @if($mode === 'dari_pdf')
+                <input type="hidden" name="ttd_ketiga" value="{{ old('ttd_ketiga', $p->ttd_ketiga ?? 'auto') }}">
+                @else
                 <label class="field"><span>Kolom tanda tangan ketiga</span>
                     <select name="ttd_ketiga">
                         @foreach([
@@ -152,6 +77,7 @@
                             <option value="{{ $v }}" @selected(old('ttd_ketiga', $p->ttd_ketiga) === $v)>{{ $label }}</option>
                         @endforeach
                     </select></label>
+                @endif
                 <label class="field"><span>Gabungkan lampiran di belakang form (PDF/JPG/PNG)</span>
                     <input type="file" name="lampiran[]" multiple accept="application/pdf,image/png,image/jpeg"></label>
             </div>
@@ -165,12 +91,14 @@
                     @endforeach
                 </ul>
             @endif
+            @unless($mode === 'dari_pdf')
             <div class="grid-2">
                 <label class="field"><span>Teks lampiran di bawah tanda tangan <small class="muted">(opsional)</small></span>
                     <input name="lampiran_teks" value="{{ old('lampiran_teks', $p->lampiran_teks) }}" placeholder="Lampiran monthly report IDN Hebat November 2026:"></label>
                 <label class="field"><span>Link lampiran</span>
                     <input type="url" name="lampiran_link" value="{{ old('lampiran_link', $p->lampiran_link) }}" placeholder="https://..."></label>
             </div>
+            @endunless
         </section>
 
         <div class="form-actions">

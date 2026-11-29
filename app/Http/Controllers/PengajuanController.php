@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Contracts\DocumentReader;
 use App\Models\Pengajuan;
+use App\Services\Pengajuan\FormPengajuanOverlay;
 use App\Services\Pengajuan\FormPengajuanPdf;
 use App\Services\Pengajuan\PengajuanProcessor;
 use App\Support\Rupiah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -36,6 +38,9 @@ class PengajuanController extends Controller
 
     public function create(Request $request): View
     {
+        if ($request->query('mode') === 'dari_pdf') {
+            return view('pengajuan.upload');
+        }
         $p = new Pengajuan([
             'mode' => $request->query('mode') === 'dari_pdf' ? 'dari_pdf' : 'baru',
             'tanggal' => Carbon::today(),
@@ -51,6 +56,9 @@ class PengajuanController extends Controller
 
     public function store(Request $request, DocumentReader $reader): RedirectResponse
     {
+        if ($request->input('mode') === 'dari_pdf' && ! $request->has('digunakan_untuk')) {
+            return $this->storeFromPdf($request, $reader);
+        }
         $p = new Pengajuan(['user_id' => $request->user()->id]);
         $this->save($p, $request, $reader);
 
@@ -101,7 +109,7 @@ class PengajuanController extends Controller
         return redirect()->route('pengajuan.index')->with('success', 'Pengajuan dihapus dari aplikasi (sheet tidak diubah).');
     }
 
-    public function proses(Pengajuan $pengajuan, PengajuanProcessor $processor, FormPengajuanPdf $pdf): RedirectResponse
+    public function proses(Pengajuan $pengajuan, PengajuanProcessor $processor): RedirectResponse
     {
         $pengajuan->load('items');
         try {
@@ -114,8 +122,7 @@ class PengajuanController extends Controller
 
         $pengajuan->refresh()->load('items');
         try {
-            $this->generatePdf($pengajuan, $pdf);
-            $catatan = array_merge($catatan, $pdf->warnings);
+            $catatan = array_merge($catatan, $this->generatePdf($pengajuan));
         } catch (Throwable $e) {
             report($e);
             $catatan[] = 'Sheet sudah ditulis, tetapi PDF gagal dibuat: '.$e->getMessage();
@@ -126,21 +133,21 @@ class PengajuanController extends Controller
             ->with('catatan', $catatan);
     }
 
-    public function buatPdf(Pengajuan $pengajuan, FormPengajuanPdf $pdf): RedirectResponse
+    public function buatPdf(Pengajuan $pengajuan): RedirectResponse
     {
         $pengajuan->load('items');
         try {
-            $this->generatePdf($pengajuan, $pdf);
+            $catatan = $this->generatePdf($pengajuan);
         } catch (Throwable $e) {
             report($e);
 
             return back()->with('error', 'PDF gagal dibuat: '.$e->getMessage());
         }
 
-        return back()->with('success', 'PDF dibuat ulang.')->with('catatan', $pdf->warnings);
+        return back()->with('success', 'PDF dibuat ulang.')->with('catatan', $catatan);
     }
 
-    public function pdf(Request $request, Pengajuan $pengajuan, FormPengajuanPdf $pdf): BinaryFileResponse|RedirectResponse
+    public function pdf(Request $request, Pengajuan $pengajuan): BinaryFileResponse|RedirectResponse
     {
         $stale = ! $pengajuan->pdf_path
             || ! Storage::disk('local')->exists($pengajuan->pdf_path)
@@ -148,7 +155,7 @@ class PengajuanController extends Controller
         if ($stale) {
             try {
                 $pengajuan->load('items');
-                $this->generatePdf($pengajuan, $pdf);
+                $this->generatePdf($pengajuan);
             } catch (Throwable $e) {
                 report($e);
 
@@ -176,13 +183,112 @@ class PengajuanController extends Controller
 
     // ------------------------------------------------------------------
 
-    private function generatePdf(Pengajuan $p, FormPengajuanPdf $pdf): void
+    /**
+     * Form dari pengaju diisi langsung di atas PDF aslinya; form buatan aplikasi dibuat dari nol.
+     *
+     * @return string[] catatan
+     */
+    private function generatePdf(Pengajuan $p): array
     {
-        $rel = $pdf->generate($p);
+        $catatan = [];
+        $rel = null;
+        if ($p->mode === 'dari_pdf' && $p->sumber_pdf_path) {
+            $overlay = app(FormPengajuanOverlay::class);
+            try {
+                $rel = $overlay->generate($p);
+                $catatan = $overlay->warnings;
+            } catch (Throwable $e) {
+                report($e);
+                $catatan[] = 'Form asli tidak bisa diisi langsung ('.$e->getMessage().'), jadi form dibuat ulang dengan layout standar.';
+            }
+        }
+        if ($rel === null) {
+            $gen = app(FormPengajuanPdf::class);
+            $rel = $gen->generate($p);
+            $catatan = array_merge($catatan, $gen->warnings);
+        }
         if ($p->pdf_path && $p->pdf_path !== $rel) {
             Storage::disk('local')->delete($p->pdf_path);
         }
         $p->forceFill(['pdf_path' => $rel, 'pdf_generated_at' => now()])->saveQuietly();
+
+        return $catatan;
+    }
+
+    /** Field yang boleh diisi dari hasil baca PDF. */
+    private const FIELD_BACA = ['tanggal', 'diperlukan_tanggal', 'permintaan_dari', 'digunakan_untuk', 'alasan_kebutuhan',
+        'sumber_dana', 'bank', 'rekening_nama', 'rekening_nomor', 'rka_kode'];
+
+    /** Unggah form PDF dari pengaju → baca datanya → lanjut pilih kode RKA. */
+    private function storeFromPdf(Request $request, DocumentReader $reader): RedirectResponse
+    {
+        $request->validate(
+            ['sumber_pdf' => ['required', 'file', 'mimes:pdf', 'max:20480']],
+            ['sumber_pdf.required' => 'Pilih file PDF form pengajuan.'],
+        );
+
+        $p = DB::transaction(function () use ($request, $reader, &$catatan) {
+            $p = Pengajuan::create([
+                'user_id' => $request->user()->id,
+                'mode' => 'dari_pdf',
+                'tanggal' => Carbon::today(),
+                'diperlukan_tanggal' => Carbon::tomorrow(),
+                'permintaan_dari' => 'SMP SMK',
+                'digunakan_untuk' => '',
+                'sumber_dana' => 'SPP',
+                'bank' => '',
+                'rekening_nama' => '',
+                'rekening_nomor' => '',
+                'rka_mode' => 'rka',
+                'ttd_ketiga' => 'auto',
+            ]);
+            $p->sumber_pdf_path = $request->file('sumber_pdf')->storeAs("pengajuan/{$p->id}/sumber", 'form-asli.pdf', 'local');
+
+            $data = $reader->read(Storage::disk('local')->path($p->sumber_pdf_path), 'form_pengajuan');
+            $catatan = $data['_warnings'] ?? [];
+            $p->fill(Arr::only($data, self::FIELD_BACA));
+            if ($p->sumber_dana === 'Titipan') {
+                $p->rka_mode = 'non_rka';
+                $p->rka_kode = null;
+            }
+
+            $total = 0;
+            foreach ($data['items'] ?? [] as $n => $i) {
+                $jumlah = (int) round((float) $i['volume'] * (int) $i['harga']);
+                $total += $jumlah;
+                $p->items()->create(Arr::only($i, ['jenis', 'spesifikasi', 'volume', 'satuan', 'harga'])
+                    + ['urutan' => $n + 1, 'jumlah' => $jumlah]);
+                if (! empty($i['jumlah_form']) && $i['jumlah_form'] !== $jumlah) {
+                    $catatan[] = "Rincian \"{$i['jenis']}\": jumlah di form ".Rupiah::format($i['jumlah_form'])
+                        .' berbeda dengan volume × harga ('.Rupiah::format($jumlah).').';
+                }
+            }
+            $p->total = $total;
+            if (isset($data['total_form']) && $data['total_form'] !== $total) {
+                $catatan[] = 'TOTAL di form '.Rupiah::format($data['total_form']).' berbeda dengan jumlah rincian '
+                    .Rupiah::format($total).'. Periksa di bagian "Koreksi data".';
+            }
+            if (! empty($data['nomor_form'])) {
+                $catatan[] = "Form ini sudah bernomor {$data['nomor_form']}; mungkin sudah pernah diproses.";
+            }
+            $kurang = array_keys(array_filter([
+                'perihal' => $p->digunakan_untuk === '',
+                'rincian' => $total === 0,
+                'bank' => $p->bank === '',
+                'nama rekening' => $p->rekening_nama === '',
+                'nomor rekening' => $p->rekening_nomor === '',
+            ]));
+            if ($kurang) {
+                $catatan[] = 'Belum terbaca: '.implode(', ', $kurang).'. Lengkapi di bagian "Koreksi data".';
+            }
+            $p->save();
+
+            return $p;
+        });
+
+        return redirect()->route('pengajuan.edit', $p)
+            ->with('success', 'Form terbaca. Periksa ringkasannya, pilih kode RKA, lalu simpan.')
+            ->with('catatan', $catatan ?? []);
     }
 
     private function save(Pengajuan $p, Request $request, DocumentReader $reader): void
@@ -267,9 +373,10 @@ class PengajuanController extends Controller
                     Storage::disk('local')->delete($p->sumber_pdf_path);
                 }
                 $p->sumber_pdf_path = $request->file('sumber_pdf')->storeAs($dir.'/sumber', 'form-asli.pdf', 'local');
-                // Tahap 1: reader manual (tidak mengisi apa pun). Hanya mengisi field yang kosong.
-                foreach ($reader->read(Storage::disk('local')->path($p->sumber_pdf_path), 'form_pengajuan') as $k => $v) {
-                    if ($k !== 'items' && blank($p->{$k})) {
+                // Baca ulang form; hanya mengisi field yang masih kosong.
+                $baca = Arr::only($reader->read(Storage::disk('local')->path($p->sumber_pdf_path), 'form_pengajuan'), self::FIELD_BACA);
+                foreach ($baca as $k => $v) {
+                    if (blank($p->{$k})) {
                         $p->{$k} = $v;
                     }
                 }

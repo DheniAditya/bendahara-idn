@@ -6,7 +6,9 @@ use App\Services\Pengajuan\NomorPengajuanCalculator;
 use App\Services\Pengajuan\RkaCalculator;
 use App\Services\Pengajuan\RkaTab;
 use App\Support\Rupiah;
+use App\Support\TanggalIndonesia;
 use App\Support\Terbilang;
+use App\Services\Pengajuan\FormPengajuanAnalyzer;
 use PHPUnit\Framework\TestCase;
 
 class LogikaPengajuanTest extends TestCase
@@ -134,5 +136,26 @@ class LogikaPengajuanTest extends TestCase
     {
         $hasil = $this->tabNovember()->search('biaya makan pekan 3');
         $this->assertSame('RKA/IDN-SLO/2026/XI/041', $hasil[0]['kode']);
+    }
+
+    public function test_baca_tanggal_form(): void
+    {
+        $this->assertSame('2026-11-25', TanggalIndonesia::parse('Rabu, 25 November 2026')?->format('Y-m-d'));
+        $this->assertSame('2026-11-04', TanggalIndonesia::parse('Wednesday, 04 November 2026')?->format('Y-m-d'));
+        $this->assertSame('2026-11-06', TanggalIndonesia::parse('06-Nov-26')?->format('Y-m-d'));
+        $this->assertSame('2026-08-17', TanggalIndonesia::parse('17 Agustus 2026')?->format('Y-m-d'));
+        $this->assertSame('2026-11-25', TanggalIndonesia::parse('25/11/2026')?->format('Y-m-d'));
+        $this->assertSame(null, TanggalIndonesia::parse('#NAME?'));
+    }
+
+    public function test_baca_sumber_dana_dan_angka(): void
+    {
+        $this->assertSame('SPP', FormPengajuanAnalyzer::sumberDana('Sumber Dana: SPP Bulanan'));
+        $this->assertSame('Daftar Ulang', FormPengajuanAnalyzer::sumberDana('Sumber Dana:  DU'));
+        $this->assertSame('Titipan', FormPengajuanAnalyzer::sumberDana('Titipan'));
+        $this->assertSame(null, FormPengajuanAnalyzer::sumberDana('Sumber Dana:'));
+        $this->assertSame(1.5, FormPengajuanAnalyzer::angka('1,5'));
+        $this->assertSame(100.0, FormPengajuanAnalyzer::angka('100'));
+        $this->assertSame(3000000, Rupiah::parse('Rp3,000,000'));
     }
 }

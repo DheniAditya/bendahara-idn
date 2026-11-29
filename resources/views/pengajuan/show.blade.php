@@ -89,13 +89,20 @@
         </div>
         <p class="muted small">{{ $p->namaFile() }}
             @if($p->pdf_generated_at) · dibuat {{ $p->pdf_generated_at->format('d/m/Y H:i') }} @endif</p>
-        @unless($p->isProcessed())
+        @if($p->mode === 'dari_pdf')
+            <p class="hint">Diisi langsung di atas form asli dari pengaju{{ $p->isProcessed() ? '' : '. Pratinjau belum berisi nomor & angka RKA; terisi otomatis setelah Proses' }}.</p>
+        @elseif(! $p->isProcessed())
             <p class="hint">Pratinjau dibuat tanpa nomor{{ $p->isNonRka() ? '' : ' dan angka RKA' }}; setelah diproses PDF dibuat ulang otomatis.</p>
-        @endunless
+        @endif
         <table class="kv">
             <tr><th>Rekening</th><td>{{ $p->bank }}<br>{{ $p->rekening_nomor }}<br>A/N {{ $p->rekening_nama }}</td></tr>
-            <tr><th>Tanda tangan</th><td>Bendahara, Kepala Unit
-                @if($k = $p->ttdKetigaEfektif()), {{ config("bendahara.penandatangan.$k.jabatan") }}@endif</td></tr>
+            <tr><th>Tanda tangan</th><td>
+                @if($p->mode === 'dari_pdf')
+                    Ditempel di kolom yang ada di form (yang belum bertanda tangan)
+                @else
+                    Bendahara, Kepala Unit{{ ($k = $p->ttdKetigaEfektif()) ? ', '.config("bendahara.penandatangan.$k.jabatan") : '' }}
+                @endif
+            </td></tr>
             @if($p->lampiran_files)
                 <tr><th>Lampiran</th><td>@foreach($p->lampiran_files as $i => $f)<a href="{{ route('pengajuan.berkas', [$p, 'lampiran', $i]) }}" target="_blank">{{ $f['name'] }}</a><br>@endforeach</td></tr>
             @endif
