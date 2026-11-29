@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Rupiah;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Pengajuan extends Model
+{
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal' => 'date',
+            'diperlukan_tanggal' => 'date',
+            'lampiran_files' => 'array',
+            'processed_sheet_at' => 'datetime',
+            'processed_rka_at' => 'datetime',
+            'pdf_generated_at' => 'datetime',
+            'total' => 'integer',
+            'rka_pagu' => 'integer',
+            'rka_terpakai' => 'integer',
+            'rka_sisa' => 'integer',
+            'rka_row' => 'integer',
+            'sheet_row' => 'integer',
+        ];
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(PengajuanItem::class)->orderBy('urutan');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function isNonRka(): bool
+    {
+        return $this->rka_mode === 'non_rka' || $this->sumber_dana === 'Titipan';
+    }
+
+    /** Sheet & RKA sudah ditulis seluruhnya. */
+    public function isProcessed(): bool
+    {
+        return $this->processed_sheet_at !== null
+            && ($this->isNonRka() || $this->processed_rka_at !== null);
+    }
+
+    /** Format kolom Rekening di sheet Nomor Pengajuan: `BANK a.n Nama Nomor`. */
+    public function rekeningSheet(): string
+    {
+        $nomor = preg_replace('/^\(\d+\)\s*/', '', trim($this->rekening_nomor));
+
+        return trim($this->bank).' a.n '.trim($this->rekening_nama).' '.$nomor;
+    }
+
+    public function namaFile(): string
+    {
+        $judul = preg_replace('/[\\\\\/:*?"<>|]+/', '-', $this->digunakan_untuk);
+
+        return 'Form Pengajuan Solo - '.trim($judul).'.pdf';
+    }
+
+    public function judulPdf(): string
+    {
+        return 'Form Pengajuan Solo - '.trim($this->digunakan_untuk);
+    }
+
+    /** Penanda tangan kolom ketiga: null | direktur | kabid_sdm. */
+    public function ttdKetigaEfektif(): ?string
+    {
+        return match ($this->ttd_ketiga) {
+            'direktur', 'kabid_sdm' => $this->ttd_ketiga,
+            'none' => null,
+            default => $this->total > (int) config('bendahara.batas_ttd_direktur') ? 'direktur' : null,
+        };
+    }
+
+    public function totalRupiah(): string
+    {
+        return Rupiah::format($this->total);
+    }
+
+    public function recalcTotal(): void
+    {
+        $this->total = (int) $this->items()->sum('jumlah');
+    }
+}
