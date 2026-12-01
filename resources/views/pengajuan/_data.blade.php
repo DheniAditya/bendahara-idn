@@ -53,8 +53,16 @@
                 <label class="field"><span>Atas nama</span>
                     <input name="rekening_nama" value="{{ old('rekening_nama', $p->rekening_nama) }}" required></label>
             </div>
-            <div class="chips">
-                <button type="button" class="chip" data-rek='{"bank":"BSI","rekening_nomor":"7202954884","rekening_nama":"Deni Aditya Warman"}'>BSI · Deni Aditya Warman</button>
-                <button type="button" class="chip" data-rek='{"bank":"BCA","rekening_nomor":"(014) 5726259221","rekening_nama":"IDN EDU WISATA PT"}'>BCA · IDN EDU WISATA PT (katering)</button>
+            <div class="rek-pilih">
+                @if(($rekeningTujuan ?? collect())->isNotEmpty())
+                <label class="sr-only" for="rek-pilih">Pilih dari daftar rekening</label>
+                <select id="rek-pilih" data-rek-pilih>
+                    <option value="">Isi dari daftar rekening tersimpan…</option>
+                    @foreach($rekeningTujuan as $r)
+                        <option value="{{ $r->id }}" data-rek='@json($r->untukForm())'>{{ $r->label() }} — {{ $r->nomor }}</option>
+                    @endforeach
+                </select>
+                @endif
+                <a class="small" href="{{ route('pengaturan.rekening') }}" target="_blank">Kelola daftar rekening ↗</a>
             </div>
         </section>

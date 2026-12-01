@@ -119,20 +119,13 @@
         });
     }
 
-    // ---------- rekening cepat
-    $$('[data-rek]').forEach((b) => b.addEventListener('click', () => {
-        const d = JSON.parse(b.dataset.rek);
-        Object.keys(d).forEach((k) => { const el = $(`[name="${k}"]`); if (el) el.value = d[k]; });
+    // ---------- rekening tersimpan (Pengaturan › Rekening Tujuan)
+    const isiRekening = (d) => Object.keys(d).forEach((k) => { const el = $(`[name="${k}"]`); if (el) el.value = d[k]; });
+    $$('button[data-rek]').forEach((b) => b.addEventListener('click', () => isiRekening(JSON.parse(b.dataset.rek))));
+    $$('select[data-rek-pilih]').forEach((s) => s.addEventListener('change', () => {
+        const o = s.selectedOptions[0];
+        if (o && o.dataset.rek) isiRekening(JSON.parse(o.dataset.rek));
     }));
-
-    // ---------- pratinjau PDF sumber
-    const sumber = $('#sumber_pdf');
-    if (sumber) {
-        sumber.addEventListener('change', () => {
-            const f = sumber.files[0];
-            if (f) $('#pdf-preview').src = URL.createObjectURL(f);
-        });
-    }
 
     // ---------- RKA
     const box = $('#rka-box');

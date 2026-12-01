@@ -48,9 +48,13 @@
             <span>Pengajuan Uang Saku</span>
         </a>
         <p class="nav-label">Pengaturan</p>
-        <a href="{{ route('pengaturan.ttd') }}" @class(['active' => request()->routeIs('pengaturan.*')])>
+        <a href="{{ route('pengaturan.ttd') }}" @class(['active' => request()->routeIs('pengaturan.ttd*')])>
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-1 4-6 6-6s1 5 3 5 2-3 4-3 2 2 5 2"/><path d="M3 21h18"/></svg>
             <span>Tanda Tangan</span>
+        </a>
+        <a href="{{ route('pengaturan.rekening') }}" @class(['active' => request()->routeIs('pengaturan.rekening*')])>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>
+            <span>Rekening Tujuan</span>
         </a>
     </nav>
     <div class="side-user">
@@ -69,13 +73,15 @@
     </div>
 </aside>
 <div class="shell-main">
-    <button type="button" class="side-open" data-sidebar-toggle aria-label="Tampilkan menu" title="Tampilkan menu">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 10l2 2-2 2"/></svg>
-        <span>Menu</span>
-    </button>
 @endauth
 
 <main class="container">
+    @auth
+    {{-- Tombol tampilkan menu: dipindah (JS) ke baris judul halaman agar sejajar dengan judul. --}}
+    <button type="button" class="side-open" data-sidebar-toggle aria-label="Tampilkan menu" title="Tampilkan menu">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 10l2 2-2 2"/></svg>
+    </button>
+    @endauth
     @if(session('success'))
         <div class="flash ok">{{ session('success') }}</div>
     @endif
@@ -103,6 +109,16 @@
 </div>
 @endauth
 <script>
+(function () {
+    var tombol = document.querySelector('.side-open');
+    var judul = document.querySelector('.page-head h1');
+    if (!tombol || !judul) return;
+    var baris = document.createElement('div');
+    baris.className = 'judul-baris';
+    judul.parentNode.insertBefore(baris, judul);
+    baris.appendChild(tombol);
+    baris.appendChild(judul);
+})();
 document.querySelectorAll('[data-sidebar-toggle]').forEach(function (b) {
     b.addEventListener('click', function () {
         var tutup = document.documentElement.classList.toggle('side-tutup');

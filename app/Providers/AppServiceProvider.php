@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\DocumentReader;
+use App\Models\Rekening;
 use App\Services\Beranda\Antrean;
 use App\Services\DocumentReader\PdfFormReader;
 use Illuminate\Support\Facades\View;
@@ -23,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
         // Angka antrean di menu samping, Beranda, dan status di tabel pengajuan.
         View::composer(['layouts.app', 'dashboard', 'pengajuan._table', 'pengajuan._tabs', 'uang-saku.create'], function ($view) {
             $view->with('antrean', $this->app->make(Antrean::class));
+        });
+        View::composer('pengajuan._data', function ($view) {
+            $view->with('rekeningTujuan', Rekening::query()->orderBy('nama')->get());
         });
     }
 }

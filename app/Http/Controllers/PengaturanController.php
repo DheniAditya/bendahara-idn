@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Rekening;
 use App\Services\Pengajuan\SignatureStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,7 +11,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
-/** Pengaturan › Tanda Tangan: lihat, ganti (unggah), hapus, dan ambil ulang tanda tangan dari Drive. */
+/** Pengaturan: Tanda Tangan (lihat, ganti, hapus, ambil ulang dari Drive) dan Rekening Tujuan. */
 class PengaturanController extends Controller
 {
     public function __construct(private SignatureStore $ttd)
@@ -82,6 +83,54 @@ class PengaturanController extends Controller
         $pesan = 'Tanda tangan diperbarui dari Drive: '.($ada ? implode(', ', array_map(fn ($k, $f) => config("bendahara.penandatangan.{$k}.nama")." ({$f})", array_keys($ada), $ada)) : 'tidak ada file yang cocok').'.';
 
         return back()->with('success', $pesan);
+    }
+
+    // ------------------------------------------------------------------ rekening tujuan
+
+    public function rekening(Request $request): View
+    {
+        $q = trim((string) $request->query('q'));
+
+        return view('pengaturan.rekening', [
+            'list' => Rekening::query()
+                ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w
+                    ->where('nama', 'like', "%{$q}%")->orWhere('nomor', 'like', "%{$q}%")
+                    ->orWhere('bank', 'like', "%{$q}%")->orWhere('keterangan', 'like', "%{$q}%")))
+                ->orderBy('nama')->get(),
+            'ubah' => $request->query('ubah') ? Rekening::find($request->query('ubah')) : null,
+            'q' => $q,
+        ]);
+    }
+
+    public function rekeningSimpan(Request $request, ?Rekening $rekening = null): RedirectResponse
+    {
+        $data = $request->validate([
+            'bank' => ['required', 'string', 'max:50'],
+            'nomor' => ['required', 'string', 'max:60'],
+            'nama' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string', 'max:255'],
+        ], [], ['nomor' => 'nomor rekening', 'nama' => 'atas nama']);
+        $data = array_map(fn ($v) => is_string($v) ? trim(preg_replace('/\s+/', ' ', $v)) : $v, $data);
+
+        $ganda = Rekening::query()->where('bank', $data['bank'])->where('nomor', $data['nomor'])
+            ->when($rekening?->exists, fn ($w) => $w->whereKeyNot($rekening->id))->first();
+        if ($ganda) {
+            return back()->withInput()->with('error', "Rekening {$data['bank']} {$data['nomor']} sudah ada di daftar (a.n {$ganda->nama}).");
+        }
+
+        $rekening ??= new Rekening;
+        $baru = ! $rekening->exists;
+        $rekening->fill($data)->save();
+
+        return redirect()->route('pengaturan.rekening')
+            ->with('success', 'Rekening '.$rekening->label().($baru ? ' ditambahkan.' : ' diperbarui.'));
+    }
+
+    public function rekeningHapus(Rekening $rekening): RedirectResponse
+    {
+        $rekening->delete();
+
+        return redirect()->route('pengaturan.rekening')->with('success', 'Rekening '.$rekening->label().' dihapus dari daftar.');
     }
 
     private function cekKunci(string $key): void

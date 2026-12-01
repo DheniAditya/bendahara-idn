@@ -32,30 +32,27 @@
 
 <form method="post" enctype="multipart/form-data"
       action="{{ $p->exists ? route('pengajuan.update', $p) : route('pengajuan.store') }}"
-      id="form-pengajuan" @class(['with-preview' => $mode === 'dari_pdf'])>
+      id="form-pengajuan">
     @csrf
     @if($p->exists) @method('PUT') @endif
     <input type="hidden" name="mode" value="{{ $mode }}">
 
-    @if($mode === 'dari_pdf')
-    <aside class="preview card">
-        <label class="field">
-            <span>Ganti file form <small class="muted">(opsional)</small></span>
-            <input type="file" name="sumber_pdf" accept="application/pdf" id="sumber_pdf">
-        </label>
-        <iframe id="pdf-preview" title="Pratinjau form"
-                @if($p->sumber_pdf_path) src="{{ route('pengajuan.berkas', [$p, 'sumber']) }}" @endif></iframe>
-    </aside>
-    @endif
-
     <div class="form-main">
         @if($mode === 'dari_pdf')
-            @include('pengajuan._ringkasan')
+            <section class="card form-sumber">
+                <label class="field">
+                    <span>Ganti file form <small class="muted">(opsional)</small></span>
+                    <input type="file" name="sumber_pdf" accept="application/pdf" id="sumber_pdf">
+                </label>
+                @if($p->exists && $p->sumber_pdf_path)
+                    <a class="asli" href="{{ route('pengajuan.berkas', [$p, 'sumber']) }}" target="_blank">Lihat form asli ↗</a>
+                @endif
+            </section>
+            @if($perluKoreksi && ! $errors->any())
+                <div class="flash warn">Sebagian data belum terbaca. Lengkapi kolom yang kosong di bawah.</div>
+            @endif
+            @include('pengajuan._data')
             @include('pengajuan._rka')
-            <details class="card koreksi" @if($perluKoreksi) open @endif>
-                <summary>Koreksi data hasil baca <small class="muted">(buka bila ada yang salah terbaca)</small></summary>
-                @include('pengajuan._data')
-            </details>
         @else
             @include('pengajuan._data')
             @include('pengajuan._rka')

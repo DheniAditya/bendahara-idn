@@ -24,6 +24,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/pengaturan/tanda-tangan/ambil-ulang', [PengaturanController::class, 'ambilUlang'])->name('ttd.refresh');
     Route::get('/pengaturan/tanda-tangan/{key}/gambar', [PengaturanController::class, 'gambar'])->name('pengaturan.ttd.gambar');
     Route::post('/pengaturan/tanda-tangan/{key}', [PengaturanController::class, 'unggah'])->name('pengaturan.ttd.unggah');
+    Route::get('/pengaturan/rekening', [PengaturanController::class, 'rekening'])->name('pengaturan.rekening');
+    Route::post('/pengaturan/rekening', [PengaturanController::class, 'rekeningSimpan'])->name('pengaturan.rekening.store');
+    Route::put('/pengaturan/rekening/{rekening}', [PengaturanController::class, 'rekeningSimpan'])->name('pengaturan.rekening.update');
+    Route::delete('/pengaturan/rekening/{rekening}', [PengaturanController::class, 'rekeningHapus'])->name('pengaturan.rekening.destroy');
     Route::delete('/pengaturan/tanda-tangan/{key}', [PengaturanController::class, 'hapus'])->name('pengaturan.ttd.hapus');
 
     Route::resource('pengajuan', PengajuanController::class);

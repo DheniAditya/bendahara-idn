@@ -48,11 +48,11 @@ small, .small { font-size: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 17px; font-weight: 800; padding: 0 8px; }
 .side-toggle { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; }
 .side-toggle:hover { background: rgba(255, 255, 255, .22); }
-.side-open { display: none; align-items: center; gap: 8px; align-self: flex-start; margin: 20px 0 0 32px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--navy-3); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .5); }
+.side-open { display: none; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--navy-3); cursor: pointer; box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .5); }
 .side-open:hover { background: #f8fafc; }
+.judul-baris { display: flex; align-items: center; gap: 14px; }
 .side-tutup .sidebar { display: none; }
-.side-tutup .side-open { display: inline-flex; }
-.side-tutup .side-open + .container { padding-top: 16px; }
+.side-tutup .side-open { display: grid; }
 .brand:hover { text-decoration: none; }
 .brand img { height: 26px; width: auto; filter: brightness(0) invert(1); }
 .brand small { color: var(--sky); font-weight: 700; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-left: 2px; }
@@ -349,7 +349,6 @@ body.guest { background: linear-gradient(180deg, rgba(8, 37, 79, .88), rgba(8, 3
     .side-user { margin: 0 0 0 auto; padding: 4px; background: none; }
     .side-user .who { display: none; }
     .side-head { flex: 1; }
-    .side-open { margin: 14px 0 0 18px; }
     .container { padding: 22px 18px 40px; }
 }
 @media (max-width: 760px) {
@@ -374,3 +373,15 @@ body.guest { background: linear-gradient(180deg, rgba(8, 37, 79, .88), rgba(8, 3
 .ttd-unggah input[type=file] { flex: 1 1 220px; }
 .ttd-unggah label.cek { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #334155; }
 @media (max-width: 860px) { .ttd-grid { grid-template-columns: 1fr; } }
+
+/* ------------------------------------------------------------------ form PDF masuk & rekening tujuan */
+.form-sumber { display: flex; align-items: flex-end; gap: 14px 22px; flex-wrap: wrap; }
+.form-sumber .field { flex: 1 1 320px; }
+.form-sumber .asli { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; font-weight: 700; }
+.rek-pilih { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.rek-pilih select { flex: 1 1 320px; max-width: 520px; }
+.rek-form { display: grid; grid-template-columns: 1fr 1.4fr 2fr 1.6fr auto; gap: 12px; align-items: end; }
+.rek-form .btn { min-height: 46px; }
+.meja-table.rek { min-width: 640px; }
+.meja-table tr.disunting td { background: #eff6ff; }
+@media (max-width: 1000px) { .rek-form { grid-template-columns: 1fr 1fr; } }
