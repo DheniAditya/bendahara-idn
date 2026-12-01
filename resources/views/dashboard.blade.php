@@ -16,6 +16,8 @@
     </form>
 </div>
 
+@include('_agenda')
+
 <section class="alur" aria-label="Alur kerja">
     <div class="card alur-card">
         <div class="alur-top">
@@ -42,17 +44,23 @@
     <div class="card alur-card">
         <div class="alur-top">
             <span class="alur-step">3 · Diajukan</span>
-            <span class="badge ok">Selesai</span>
+            @if($hitung['cair'])<span class="badge warn">Perlu transfer</span>@else<span class="badge info">Tunggu cair</span>@endif
         </div>
-        @if($surat)
-            <strong class="alur-num">{{ \App\Support\Rupiah::format($surat->total) }}</strong>
-            <p class="muted">Surat terakhir · {{ \App\Support\TanggalIndonesia::panjang($surat->tanggal) }} · {{ count($surat->items) }} pengajuan</p>
-            <a class="btn block soft" href="{{ route('surat.pdf', ['surat' => $surat, 'unduh' => 1]) }}">Unduh PDF</a>
-        @else
-            <strong class="alur-num">—</strong>
-            <p class="muted">Belum ada surat yang dibuat di aplikasi</p>
-            <a class="btn block soft" href="{{ route('surat.index') }}">Daftar surat</a>
-        @endif
+        <strong class="alur-num">{{ $hitung['surat'] + $hitung['cair'] }} pengajuan</strong>
+        <p class="muted">
+            {{ $hitung['surat'] }} menunggu dana cair · {{ $hitung['cair'] }} sudah cair, belum ditransfer
+            @if($surat)<br>Surat terakhir: <a href="{{ route('surat.show', $surat) }}">{{ \App\Support\TanggalIndonesia::panjang($surat->tanggal) }}</a>@endif
+        </p>
+        <a @class(['btn block', 'outline' => $hitung['cair'], 'soft' => ! $hitung['cair']]) href="{{ route('pengajuan.index', ['status' => $hitung['cair'] ? 'cair' : 'surat']) }}">{{ $hitung['cair'] ? 'Tandai sudah ditransfer' : 'Lihat yang diajukan' }}</a>
+    </div>
+    <div class="card alur-card">
+        <div class="alur-top">
+            <span class="alur-step">4 · LPJ</span>
+            @if($hitung['lpj_masuk'])<span class="badge warn">Perlu review</span>@elseif($hitung['lpj'])<span class="badge info">Tagih LPJ</span>@else<span class="badge ok">Beres</span>@endif
+        </div>
+        <strong class="alur-num">{{ $hitung['lpj'] }} belum selesai</strong>
+        <p class="muted">{{ $hitung['lpj'] - $hitung['lpj_masuk'] }} LPJ belum masuk · {{ $hitung['lpj_masuk'] }} LPJ masuk, perlu review</p>
+        <a @class(['btn block', 'outline' => $hitung['lpj'], 'soft' => ! $hitung['lpj']]) href="{{ route('pengajuan.index', ['status' => 'lpj']) }}">Lihat daftar LPJ</a>
     </div>
 </section>
 

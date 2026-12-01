@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pengajuan;
 use App\Models\Rekening;
 use App\Services\Pengajuan\SignatureStore;
 use Illuminate\Http\RedirectResponse;
@@ -92,17 +93,32 @@ class PengaturanController extends Controller
     {
         $q = trim((string) $request->query('q'));
         if (! Schema::hasTable('rekenings')) {
-            return view('pengaturan.rekening', ['belumMigrasi' => true, 'list' => collect(), 'ubah' => null, 'tambah' => false, 'q' => $q]);
+            return view('pengaturan.rekening', ['belumMigrasi' => true, 'list' => collect(), 'ubah' => null, 'tambah' => false, 'q' => $q,
+                'statistik' => [], 'riwayat' => null, 'riwayatList' => collect()]);
         }
+
+        $list = Rekening::query()
+            ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w
+                ->where('nama', 'like', "%{$q}%")->orWhere('nomor', 'like', "%{$q}%")
+                ->orWhere('bank', 'like', "%{$q}%")->orWhere('keterangan', 'like', "%{$q}%")))
+            ->orderBy('nama')->get();
+
+        // Riwayat: semua pengajuan yang ditransfer ke tiap rekening (dicocokkan dari angka nomor rekening).
+        $semua = Pengajuan::query()->latest('tanggal')->latest('id')->get();
+        $statistik = [];
+        foreach ($list as $r) {
+            $cocok = $semua->filter(fn ($p) => $r->cocok($p->rekening_nomor));
+            $statistik[$r->id] = ['jumlah' => $cocok->count(), 'total' => (int) $cocok->sum('total')];
+        }
+        $riwayat = $request->query('riwayat') ? Rekening::find($request->query('riwayat')) : null;
 
         return view('pengaturan.rekening', [
             'belumMigrasi' => false,
+            'statistik' => $statistik,
+            'riwayat' => $riwayat,
+            'riwayatList' => $riwayat ? $semua->filter(fn ($p) => $riwayat->cocok($p->rekening_nomor))->values() : collect(),
             'tambah' => $request->boolean('tambah') || session()->hasOldInput(),
-            'list' => Rekening::query()
-                ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w
-                    ->where('nama', 'like', "%{$q}%")->orWhere('nomor', 'like', "%{$q}%")
-                    ->orWhere('bank', 'like', "%{$q}%")->orWhere('keterangan', 'like', "%{$q}%")))
-                ->orderBy('nama')->get(),
+            'list' => $list,
             'ubah' => $request->query('ubah') ? Rekening::find($request->query('ubah')) : null,
             'q' => $q,
         ]);

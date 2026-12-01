@@ -13,6 +13,12 @@
         <p class="muted">{{ TanggalIndonesia::panjang($s->tanggal) }} / {{ $s->tanggal_hijriah }}</p>
     </div>
     <div class="actions">
+        @foreach(['cair' => 'Tandai semua: Dana cair', 'transfer' => 'Tandai semua: Ditransfer'] as $t => $lbl)
+            <form method="post" action="{{ route('surat.tahap', $s) }}" onsubmit="return confirm('{{ $lbl }} untuk semua pengajuan di surat ini?')">
+                @csrf <input type="hidden" name="tahap" value="{{ $t }}">
+                <button class="btn">{{ $lbl }}</button>
+            </form>
+        @endforeach
         <a class="btn" href="{{ route('surat.pdf', $s) }}" target="_blank">Lihat PDF</a>
         <a class="btn primary" href="{{ route('surat.pdf', [$s, 'unduh' => 1]) }}">Unduh PDF</a>
     </div>

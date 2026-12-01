@@ -92,7 +92,14 @@
     </button>
     @endauth
     @if(session('success'))
-        <div class="flash ok">{{ session('success') }}</div>
+        <div class="toast" role="status" data-toast data-lama="{{ session('undo') ? 9000 : 5000 }}">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>{{ session('success') }}</span>
+            @if(session('undo'))
+                <form method="post" action="{{ session('undo') }}">@csrf<button class="toast-undo">Batalkan</button></form>
+            @endif
+            <button type="button" class="toast-tutup" aria-label="Tutup" data-toast-tutup>×</button>
+        </div>
     @endif
     @if(session('error'))
         <div class="flash err">{{ session('error') }}</div>
@@ -118,6 +125,13 @@
 </div>
 @endauth
 <script>
+document.querySelectorAll('[data-toast]').forEach(function (t) {
+    var tutup = function () { t.classList.add('pergi'); setTimeout(function () { t.remove(); }, 300); };
+    var timer = setTimeout(tutup, parseInt(t.dataset.lama || '5000', 10));
+    t.addEventListener('mouseenter', function () { clearTimeout(timer); });
+    t.addEventListener('mouseleave', function () { timer = setTimeout(tutup, 2500); });
+    t.querySelector('[data-toast-tutup]').addEventListener('click', tutup);
+});
 (function () {
     var tombol = document.querySelector('.side-open');
     var judul = document.querySelector('.page-head h1');

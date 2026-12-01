@@ -29,6 +29,10 @@
     </div>
 </div>
 
+@if($p->isProcessed())
+    @include('pengajuan._tahap')
+@endif
+
 @if($p->catatan_proses)
     <div class="flash warn"><strong>Catatan proses terakhir:</strong><br>{!! nl2br(e($p->catatan_proses)) !!}</div>
 @endif

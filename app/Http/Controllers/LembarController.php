@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\Google\GoogleNotConnectedException;
 use App\Services\Google\SheetsService;
 use App\Services\Pengajuan\RkaRepository;
+use App\Services\Pengajuan\RkaTab;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -28,6 +29,7 @@ class LembarController extends Controller
             'id' => config('bendahara.sheets.nomor_pengajuan.id'),
             'tab_bawaan' => fn () => config('bendahara.sheets.nomor_pengajuan.tab'),
             'terbaru_di_atas' => true,
+            'tambahan' => fn (string $tab) => [],
         ]);
     }
 
@@ -40,6 +42,7 @@ class LembarController extends Controller
             'id' => config('bendahara.sheets.rka.id'),
             'tab_bawaan' => fn () => $rka->candidateTabs(Carbon::today())[0] ?? null,
             'terbaru_di_atas' => false,
+            'tambahan' => fn (string $tab) => ['ringkasan' => self::ringkasanRka($rka->tab($tab))],
         ]);
     }
 
@@ -49,6 +52,7 @@ class LembarController extends Controller
             'tabs' => [], 'tab' => null, 'header' => [], 'baris' => [], 'judulAtas' => [],
             'total' => 0, 'terpotong' => false, 'error' => null, 'belumLogin' => false,
             'q' => trim((string) $request->query('q')),
+            'ringkasan' => null,
             'link' => 'https://docs.google.com/spreadsheets/d/'.$cfg['id'].'/edit',
         ];
 
@@ -62,6 +66,11 @@ class LembarController extends Controller
             if ($tab !== null) {
                 $values = $this->sheets->get($cfg['id'], SheetsService::quoteTab($tab).'!A1:Z5000');
                 $data = array_merge($data, self::susun($values, $data['q'], $cfg['terbaru_di_atas']));
+                try {
+                    $data = array_merge($data, $cfg['tambahan']($tab));
+                } catch (Throwable $e) {
+                    report($e); // ringkasan gagal tidak menggagalkan tampilan sheet
+                }
             }
         } catch (GoogleNotConnectedException $e) {
             $data['belumLogin'] = true;
@@ -71,6 +80,41 @@ class LembarController extends Controller
         }
 
         return view('lembar.show', $data);
+    }
+
+    /**
+     * Ringkasan satu tab RKA: total pagu, terpakai, sisa, dan kode yang melebihi pagu.
+     * Dihitung per kode RKA (semua baris kode yang sama dijumlah).
+     */
+    public static function ringkasanRka(?RkaTab $tab): ?array
+    {
+        if ($tab === null || ! $tab->rows) {
+            return null;
+        }
+        $perKode = [];
+        foreach ($tab->rows as $r) {
+            $k = RkaTab::normKode($r['kode']);
+            $perKode[$k] ??= ['kode' => $r['kode'], 'nama' => $r['nama'], 'pagu' => 0, 'terpakai' => 0];
+            if ($perKode[$k]['nama'] === '' && $r['nama'] !== '') {
+                $perKode[$k]['nama'] = $r['nama'];
+            }
+            $perKode[$k]['pagu'] += $r['jumlah'];
+            $perKode[$k]['terpakai'] += $r['nom1'] + $r['nom2'];
+        }
+        $pagu = array_sum(array_column($perKode, 'pagu'));
+        $terpakai = array_sum(array_column($perKode, 'terpakai'));
+        $melebihi = array_values(array_filter($perKode, fn ($k) => $k['terpakai'] > $k['pagu']));
+        $belum = count(array_filter($perKode, fn ($k) => $k['terpakai'] === 0));
+
+        return [
+            'pagu' => $pagu,
+            'terpakai' => $terpakai,
+            'sisa' => $pagu - $terpakai,
+            'persen' => $pagu > 0 ? min(100, round($terpakai / $pagu * 100)) : 0,
+            'jumlah_kode' => count($perKode),
+            'belum_dipakai' => $belum,
+            'melebihi' => array_map(fn ($k) => $k + ['lebih' => $k['terpakai'] - $k['pagu']], $melebihi),
+        ];
     }
 
     /**

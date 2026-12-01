@@ -8,6 +8,7 @@ use App\Services\Surat\SuratService;
 use App\Support\Hijriah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -127,6 +128,17 @@ class SuratController extends Controller
         }
 
         return back()->with('success', 'Perubahan disimpan dan PDF dibuat ulang.')->with('catatan', $catatan);
+    }
+
+    /** Tandai tahap (cair / transfer) untuk semua pengajuan aplikasi di surat ini sekaligus. */
+    public function tahap(Request $request, Surat $surat): RedirectResponse
+    {
+        $data = $request->validate(['tahap' => ['required', Rule::in(['cair', 'transfer'])]]);
+        $kolom = Pengajuan::TAHAP[$data['tahap']][0];
+        $jumlah = Pengajuan::query()->whereIn('nomor', array_column($surat->items, 'nomor'))
+            ->whereNull($kolom)->update([$kolom => now()]);
+
+        return back()->with('success', "{$jumlah} pengajuan di surat ini ditandai: ".Pengajuan::TAHAP[$data['tahap']][2].'.');
     }
 
     public function pdf(Request $request, Surat $surat): BinaryFileResponse|RedirectResponse

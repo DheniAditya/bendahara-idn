@@ -7,8 +7,9 @@ use App\Models\Surat;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Posisi tiap pengajuan di alur kerja: Masuk (perlu tindakan) → Diproses (siap surat) → Diajukan (masuk surat).
- * Dipakai menu samping (angka antrean), Beranda, dan daftar Pengajuan. Hasil dihitung sekali per request.
+ * Posisi tiap pengajuan di alur kerja:
+ * Masuk (perlu tindakan) → Siap surat → Diajukan (masuk surat) → Cair → Ditransfer → LPJ → Selesai.
+ * Dipakai menu samping, Beranda, dan daftar Pengajuan. Hasil dihitung sekali per request.
  */
 class Antrean
 {
@@ -16,7 +17,10 @@ class Antrean
         'semua' => 'Semua',
         'perlu' => 'Perlu tindakan',
         'siap' => 'Siap surat',
-        'surat' => 'Masuk surat',
+        'surat' => 'Diajukan',
+        'cair' => 'Belum ditransfer',
+        'lpj' => 'Tunggu LPJ',
+        'selesai' => 'Selesai',
     ];
 
     private ?array $terpakai = null;
@@ -42,18 +46,22 @@ class Antrean
     public function query(string $status = 'semua'): Builder
     {
         $nomorSurat = array_keys($this->terpakai());
+        $belumLanjut = fn (Builder $q) => $q->whereNull('cair_at')->whereNull('transfer_at')->whereNull('selesai_at');
 
         return match ($status) {
-            'perlu' => Pengajuan::query()->belumSelesai(),
-            'siap' => Pengajuan::query()->selesai()
+            'perlu' => Pengajuan::query()->belumSelesai()->whereNull('selesai_at'),
+            'siap' => $belumLanjut(Pengajuan::query()->selesai()
                 ->whereNotIn('sumber_dana', $this->dikecualikan())
-                ->where(fn ($w) => $w->whereNull('nomor')->orWhereNotIn('nomor', $nomorSurat)),
-            'surat' => Pengajuan::query()->whereIn('nomor', $nomorSurat),
+                ->where(fn ($w) => $w->whereNull('nomor')->orWhereNotIn('nomor', $nomorSurat))),
+            'surat' => $belumLanjut(Pengajuan::query()->whereIn('nomor', $nomorSurat)),
+            'cair' => Pengajuan::query()->whereNotNull('cair_at')->whereNull('transfer_at')->whereNull('selesai_at'),
+            'lpj' => Pengajuan::query()->whereNotNull('transfer_at')->whereNull('selesai_at'),
+            'selesai' => Pengajuan::query()->whereNotNull('selesai_at'),
             default => Pengajuan::query(),
         };
     }
 
-    /** @return array{perlu:int, siap:int, siap_total:int} */
+    /** @return array{perlu:int, siap:int, siap_total:int, surat:int, cair:int, lpj:int, lpj_masuk:int} */
     public function hitung(): array
     {
         if ($this->hitung === null) {
@@ -62,6 +70,10 @@ class Antrean
                 'perlu' => $this->query('perlu')->count(),
                 'siap' => (clone $siap)->count(),
                 'siap_total' => (int) (clone $siap)->sum('total'),
+                'surat' => $this->query('surat')->count(),
+                'cair' => $this->query('cair')->count(),
+                'lpj' => $this->query('lpj')->count(),
+                'lpj_masuk' => $this->query('lpj')->whereNotNull('lpj_at')->count(),
             ];
         }
 
@@ -81,6 +93,18 @@ class Antrean
     /** @return array{0:string, 1:string} [label, kelas badge] */
     public function status(Pengajuan $p): array
     {
+        if ($p->selesai_at) {
+            return ['Selesai', 'done'];
+        }
+        if ($p->lpj_at) {
+            return ['LPJ masuk · review', 'warn'];
+        }
+        if ($p->transfer_at) {
+            return ['Tunggu LPJ', 'info'];
+        }
+        if ($p->cair_at) {
+            return ['Cair · belum ditransfer', 'warn'];
+        }
         if ($p->processed_sheet_at === null) {
             return ['Draft', ''];
         }
@@ -88,7 +112,7 @@ class Antrean
             return ['RKA belum', 'warn'];
         }
         if ($p->nomor && isset($this->terpakai()[$p->nomor])) {
-            return ['Masuk surat', 'info'];
+            return ['Diajukan', 'info'];
         }
         if (in_array($p->sumber_dana, $this->dikecualikan(), true)) {
             return ['Diproses', 'ok'];

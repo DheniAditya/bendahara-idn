@@ -26,6 +26,36 @@
 @elseif($error)
     <div class="flash err"><strong>Sheet gagal dibaca.</strong> {{ $error }}</div>
 @else
+@if($ringkasan)
+<section class="rka-ringkas" aria-label="Ringkasan RKA {{ $tab }}">
+    <div class="card stat-mini">
+        <span>Pagu {{ $tab }}</span>
+        <strong>{{ \App\Support\Rupiah::format($ringkasan['pagu']) }}</strong>
+        <small class="muted">{{ $ringkasan['jumlah_kode'] }} kode RKA</small>
+    </div>
+    <div class="card stat-mini">
+        <span>Terpakai</span>
+        <strong>{{ \App\Support\Rupiah::format($ringkasan['terpakai']) }}</strong>
+        <div class="bar" role="img" aria-label="{{ $ringkasan['persen'] }} persen terpakai"><i style="width: {{ $ringkasan['persen'] }}%"></i></div>
+        <small class="muted">{{ $ringkasan['persen'] }}% dari pagu</small>
+    </div>
+    <div class="card stat-mini">
+        <span>Sisa</span>
+        <strong @class(['neg' => $ringkasan['sisa'] < 0])>{{ \App\Support\Rupiah::format($ringkasan['sisa']) }}</strong>
+        <small class="muted">{{ $ringkasan['belum_dipakai'] }} kode belum terpakai sama sekali</small>
+    </div>
+    <div @class(['card stat-mini', 'bahaya' => $ringkasan['melebihi']])>
+        <span>Melebihi pagu</span>
+        <strong>{{ count($ringkasan['melebihi']) }} kode</strong>
+        @forelse(array_slice($ringkasan['melebihi'], 0, 3) as $m)
+            <small title="{{ $m['nama'] }}"><span class="mono">{{ $m['kode'] }}</span> +{{ \App\Support\Rupiah::format($m['lebih']) }}</small>
+        @empty
+            <small class="muted">Semua kode masih dalam pagu</small>
+        @endforelse
+        @if(count($ringkasan['melebihi']) > 3)<small class="muted">dan {{ count($ringkasan['melebihi']) - 3 }} lainnya</small>@endif
+    </div>
+</section>
+@endif
 <section class="card flush">
     <div class="card-bar">
         @if(count($tabs) > 1)

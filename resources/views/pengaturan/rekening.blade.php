@@ -65,14 +65,23 @@
     @else
     <div class="table-wrap">
     <table class="table meja-table rek">
-        <thead><tr><th>Bank</th><th>Nomor rekening</th><th>Atas nama</th><th>Keterangan</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+        <thead><tr><th>Bank</th><th>Nomor rekening</th><th>Atas nama</th><th>Keterangan</th><th class="num">Riwayat</th><th><span class="sr-only">Aksi</span></th></tr></thead>
         <tbody>
         @foreach($list as $r)
-            <tr @class(['disunting' => $ubah?->id === $r->id])>
+            <tr @class(['disunting' => $ubah?->id === $r->id || $riwayat?->id === $r->id])>
                 <td><strong>{{ $r->bank }}</strong></td>
                 <td class="mono">{{ $r->nomor }}</td>
                 <td>{{ $r->nama }}</td>
                 <td class="muted">{{ $r->keterangan ?: '—' }}</td>
+                <td class="num riwayat-sel">
+                    @php($st = $statistik[$r->id] ?? ['jumlah' => 0, 'total' => 0])
+                    @if($st['jumlah'])
+                        <a href="{{ route('pengaturan.rekening', ['riwayat' => $r->id]) }}#riwayat">{{ $st['jumlah'] }} pengajuan</a>
+                        <small>{{ \App\Support\Rupiah::format($st['total']) }}</small>
+                    @else
+                        <span class="muted">—</span>
+                    @endif
+                </td>
                 <td class="aksi">
                     <div class="aksi-baris">
                         <a class="btn small" href="{{ route('pengaturan.rekening', ['ubah' => $r->id]) }}">
@@ -93,5 +102,17 @@
     </div>
     @endif
 </section>
+@if($riwayat)
+<section class="card flush" id="riwayat">
+    <div class="card-bar">
+        <div>
+            <h3 style="margin: 0; font-size: 15px">Riwayat: {{ $riwayat->bank }} · {{ $riwayat->nama }}</h3>
+            <span class="small muted">{{ $riwayat->nomor }} · {{ $riwayatList->count() }} pengajuan · total {{ \App\Support\Rupiah::format((int) $riwayatList->sum('total')) }}</span>
+        </div>
+        <a class="btn small" href="{{ route('pengaturan.rekening') }}">Tutup riwayat</a>
+    </div>
+    @include('pengajuan._table', ['list' => $riwayatList, 'hapus' => false])
+</section>
+@endif
 @endif
 @endsection

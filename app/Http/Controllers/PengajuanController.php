@@ -104,12 +104,45 @@ class PengajuanController extends Controller
 
     public function destroy(Request $request, Pengajuan $pengajuan): RedirectResponse
     {
-        Storage::disk('local')->deleteDirectory("pengajuan/{$pengajuan->id}");
+        // Soft delete: berkas tetap disimpan agar bisa dibatalkan.
         $pengajuan->delete();
-        $pesan = 'Pengajuan "'.$pengajuan->digunakan_untuk.'" dihapus dari aplikasi (sheet & RKA tidak diubah).';
+        $pesan = 'Pengajuan "'.$pengajuan->digunakan_untuk.'" dihapus (sheet & RKA tidak diubah).';
 
         // Dihapus dari daftar (mis. Beranda): kembali ke halaman itu; dari halaman detail: ke daftar pengajuan.
-        return ($request->boolean('tetap') ? back() : redirect()->route('pengajuan.index'))->with('success', $pesan);
+        return ($request->boolean('tetap') ? back() : redirect()->route('pengajuan.index'))
+            ->with('success', $pesan)
+            ->with('undo', route('pengajuan.pulihkan', $pengajuan->id));
+    }
+
+    /** Batalkan hapus. */
+    public function pulihkan(int $id): RedirectResponse
+    {
+        $p = Pengajuan::onlyTrashed()->findOrFail($id);
+        $p->restore();
+
+        return back()->with('success', 'Pengajuan "'.$p->digunakan_untuk.'" dikembalikan.');
+    }
+
+    /** Tandai / batalkan tahap setelah surat (cair, transfer, lpj, selesai). */
+    public function tahap(Request $request, Pengajuan $pengajuan): RedirectResponse
+    {
+        $data = $request->validate(['tahap' => ['required', Rule::in(array_keys(Pengajuan::TAHAP))], 'batal' => ['nullable', 'boolean']]);
+        $kunci = array_keys(Pengajuan::TAHAP);
+        $posisi = array_search($data['tahap'], $kunci, true);
+
+        if ($request->boolean('batal')) {
+            // Batalkan tahap ini dan semua tahap sesudahnya.
+            foreach (array_slice($kunci, $posisi) as $k) {
+                $pengajuan->{Pengajuan::TAHAP[$k][0]} = null;
+            }
+            $pesan = 'Tanda "'.Pengajuan::TAHAP[$data['tahap']][2].'" dibatalkan.';
+        } else {
+            $pengajuan->{Pengajuan::TAHAP[$data['tahap']][0]} = now();
+            $pesan = $pengajuan->digunakan_untuk.': '.Pengajuan::TAHAP[$data['tahap']][2].'.';
+        }
+        $pengajuan->save();
+
+        return back()->with('success', $pesan);
     }
 
     public function proses(Pengajuan $pengajuan, PengajuanProcessor $processor): RedirectResponse
@@ -190,17 +223,134 @@ class PengajuanController extends Controller
     private const FIELD_BACA = ['tanggal', 'diperlukan_tanggal', 'permintaan_dari', 'digunakan_untuk', 'alasan_kebutuhan',
         'sumber_dana', 'bank', 'rekening_nama', 'rekening_nomor', 'rka_kode'];
 
-    /** Unggah form PDF dari pengaju → baca datanya → lanjut pilih kode RKA. */
+    /**
+     * Unggah form PDF dari pengaju → baca datanya → lanjut pilih kode RKA.
+     * Satu file: ke halaman koreksi. Beberapa file: ke halaman proses sekaligus.
+     */
     private function storeFromPdf(Request $request, DocumentReader $reader): RedirectResponse
     {
-        $request->validate(
-            ['sumber_pdf' => ['required', 'file', 'mimes:pdf', 'max:20480']],
-            ['sumber_pdf.required' => 'Pilih file PDF form pengajuan.'],
-        );
+        $request->validate([
+            'sumber_pdf' => ['required', 'array', 'min:1', 'max:30'],
+            'sumber_pdf.*' => ['file', 'mimes:pdf', 'max:20480'],
+        ], [
+            'sumber_pdf.required' => 'Pilih file PDF form pengajuan.',
+            'sumber_pdf.*.mimes' => 'Semua file harus PDF.',
+        ]);
+        $files = $request->file('sumber_pdf');
 
-        $p = DB::transaction(function () use ($request, $reader, &$catatan) {
+        if (count($files) === 1) {
+            [$p, $catatan] = $this->bacaPdf($files[0], $request->user()->id, $reader);
+
+            return redirect()->route('pengajuan.edit', $p)
+                ->with('success', 'Form terbaca. Periksa datanya, pilih kode RKA, lalu simpan.')
+                ->with('catatan', $catatan);
+        }
+
+        $ids = [];
+        $catatanSemua = [];
+        foreach ($files as $f) {
+            try {
+                [$p, $catatan] = $this->bacaPdf($f, $request->user()->id, $reader);
+                $ids[] = $p->id;
+                $catatanSemua[$p->id] = $catatan;
+            } catch (Throwable $e) {
+                report($e);
+                $catatanSemua['gagal'][] = $f->getClientOriginalName().': '.$e->getMessage();
+            }
+        }
+
+        return redirect()->route('pengajuan.batch', ['id' => $ids])
+            ->with('success', count($ids).' form terbaca. Pilih kode RKA tiap pengajuan, lalu proses sekaligus.')
+            ->with('batch_catatan', $catatanSemua);
+    }
+
+    /** Halaman proses beberapa pengajuan sekaligus. */
+    public function batch(Request $request): View
+    {
+        $ids = array_filter(array_map('intval', (array) $request->query('id', [])));
+        $list = Pengajuan::with('items')->whereIn('id', $ids)->orderBy('id')->get();
+
+        return view('pengajuan.batch', [
+            'list' => $list,
+            'catatan' => session('batch_catatan', []),
+            'hasil' => session('batch_hasil', []),
+        ]);
+    }
+
+    /** Simpan pilihan RKA tiap pengajuan lalu proses yang dicentang. */
+    public function batchProses(Request $request, PengajuanProcessor $processor): RedirectResponse
+    {
+        $request->validate([
+            'id' => ['required', 'array'],
+            'id.*' => ['integer'],
+            'rka_mode' => ['array'],
+            'rka_mode.*' => [Rule::in(['rka', 'non_rka'])],
+            'rka_kode' => ['array'],
+            'rka_kode.*' => ['nullable', 'string', 'max:60'],
+            'proses' => ['array'],
+        ]);
+        $ids = array_map('intval', $request->input('id'));
+        $hasil = [];
+
+        foreach (Pengajuan::with('items')->whereIn('id', $ids)->get() as $p) {
+            if ($p->isProcessed()) {
+                $hasil[$p->id] = ['ok' => true, 'pesan' => 'Sudah diproses ('.$p->nomor.').'];
+
+                continue;
+            }
+            if (! $p->processed_rka_at) {
+                $mode = $p->sumber_dana === 'Titipan' ? 'non_rka' : $request->input("rka_mode.{$p->id}", 'rka');
+                $kode = trim((string) $request->input("rka_kode.{$p->id}", ''));
+                $berubah = [$p->rka_mode, $p->rka_kode] !== [$mode, $mode === 'non_rka' ? null : ($kode ?: null)];
+                $p->rka_mode = $mode;
+                $p->rka_kode = $mode === 'non_rka' ? null : ($kode ?: null);
+                if ($berubah) {
+                    $p->rka_row = null;
+                    $p->rka_tab = null;
+                    $p->rka_pagu = $p->rka_terpakai = $p->rka_sisa = null;
+                    $p->rka_status = null;
+                }
+                $p->save();
+            }
+            if (! $request->boolean("proses.{$p->id}")) {
+                $hasil[$p->id] = ['ok' => true, 'pesan' => 'Pilihan RKA disimpan, belum diproses.'];
+
+                continue;
+            }
+            if ($p->rka_mode === 'rka' && ! $p->rka_kode) {
+                $hasil[$p->id] = ['ok' => false, 'pesan' => 'Kode RKA belum diisi.'];
+
+                continue;
+            }
+            try {
+                $catatan = $processor->process($p);
+                $p->refresh()->load('items');
+                $catatan = array_merge($catatan, $this->generatePdf($p));
+                $hasil[$p->id] = ['ok' => true, 'pesan' => 'Diproses: '.$p->nomor.($catatan ? '. '.implode(' ', $catatan) : '')];
+            } catch (Throwable $e) {
+                report($e);
+                $hasil[$p->id] = ['ok' => false, 'pesan' => 'Gagal: '.$e->getMessage()];
+            }
+        }
+
+        $berhasil = count(array_filter($hasil, fn ($h) => $h['ok']));
+
+        return redirect()->route('pengajuan.batch', ['id' => $ids])
+            ->with(count($hasil) === $berhasil ? 'success' : 'error', "{$berhasil} dari ".count($hasil).' pengajuan berhasil. Lihat hasil per baris.')
+            ->with('batch_hasil', $hasil);
+    }
+
+    /**
+     * Baca satu file form PDF menjadi draft pengajuan.
+     *
+     * @return array{0: Pengajuan, 1: string[]}
+     */
+    private function bacaPdf(\Illuminate\Http\UploadedFile $file, int $userId, DocumentReader $reader): array
+    {
+        $catatan = [];
+        $p = DB::transaction(function () use ($file, $userId, $reader, &$catatan) {
             $p = Pengajuan::create([
-                'user_id' => $request->user()->id,
+                'user_id' => $userId,
                 'mode' => 'dari_pdf',
                 'tanggal' => Carbon::today(),
                 'diperlukan_tanggal' => Carbon::tomorrow(),
@@ -213,7 +363,7 @@ class PengajuanController extends Controller
                 'rka_mode' => 'rka',
                 'ttd_ketiga' => 'auto',
             ]);
-            $p->sumber_pdf_path = $request->file('sumber_pdf')->storeAs("pengajuan/{$p->id}/sumber", 'form-asli.pdf', 'local');
+            $p->sumber_pdf_path = $file->storeAs("pengajuan/{$p->id}/sumber", 'form-asli.pdf', 'local');
 
             $data = $reader->read(Storage::disk('local')->path($p->sumber_pdf_path), 'form_pengajuan');
             $catatan = $data['_warnings'] ?? [];
@@ -237,7 +387,7 @@ class PengajuanController extends Controller
             $p->total = $total;
             if (isset($data['total_form']) && $data['total_form'] !== $total) {
                 $catatan[] = 'TOTAL di form '.Rupiah::format($data['total_form']).' berbeda dengan jumlah rincian '
-                    .Rupiah::format($total).'. Periksa di bagian "Koreksi data".';
+                    .Rupiah::format($total).'. Periksa di halaman ubah.';
             }
             if (! empty($data['nomor_form'])) {
                 $catatan[] = "Form ini sudah bernomor {$data['nomor_form']}; mungkin sudah pernah diproses.";
@@ -250,16 +400,14 @@ class PengajuanController extends Controller
                 'nomor rekening' => $p->rekening_nomor === '',
             ]));
             if ($kurang) {
-                $catatan[] = 'Belum terbaca: '.implode(', ', $kurang).'. Lengkapi di bagian "Koreksi data".';
+                $catatan[] = 'Belum terbaca: '.implode(', ', $kurang).'. Lengkapi di halaman ubah.';
             }
             $p->save();
 
             return $p;
         });
 
-        return redirect()->route('pengajuan.edit', $p)
-            ->with('success', 'Form terbaca. Periksa ringkasannya, pilih kode RKA, lalu simpan.')
-            ->with('catatan', $catatan ?? []);
+        return [$p, $catatan];
     }
 
     private function save(Pengajuan $p, Request $request, DocumentReader $reader): void

@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Angka antrean di menu samping, Beranda, dan status di tabel pengajuan.
-        View::composer(['layouts.app', 'dashboard', 'pengajuan._table', 'pengajuan._tabs', 'uang-saku.create'], function ($view) {
+        View::composer(['layouts.app', 'dashboard', 'pengajuan._table', 'pengajuan._tabs', 'pengajuan._tahap', 'uang-saku.create'], function ($view) {
             $view->with('antrean', $this->app->make(Antrean::class));
         });
         View::composer('pengajuan._data', function ($view) {
