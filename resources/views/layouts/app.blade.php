@@ -47,6 +47,15 @@
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
             <span>Pengajuan Uang Saku</span>
         </a>
+        <p class="nav-label">Data</p>
+        <a href="{{ route('lembar.nomor') }}" @class(['active' => request()->routeIs('lembar.nomor')])>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>No Pengajuan</span>
+        </a>
+        <a href="{{ route('lembar.rka') }}" @class(['active' => request()->routeIs('lembar.rka')])>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+            <span>No RKA</span>
+        </a>
         <p class="nav-label">Pengaturan</p>
         <a href="{{ route('pengaturan.ttd') }}" @class(['active' => request()->routeIs('pengaturan.ttd*')])>
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-1 4-6 6-6s1 5 3 5 2-3 4-3 2 2 5 2"/><path d="M3 21h18"/></svg>

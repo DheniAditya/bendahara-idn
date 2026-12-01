@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LembarController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\RkaController;
@@ -41,6 +42,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/uang-saku', [UangSakuController::class, 'create'])->name('uang-saku.create');
     Route::post('/uang-saku', [UangSakuController::class, 'store'])->name('uang-saku.store');
+
+    Route::get('/lembar/nomor-pengajuan', [LembarController::class, 'nomorPengajuan'])->name('lembar.nomor');
+    Route::get('/lembar/rka', [LembarController::class, 'rka'])->name('lembar.rka');
 
     Route::get('/rka/cari', [RkaController::class, 'search'])->name('rka.search');
     Route::get('/rka/kode', [RkaController::class, 'kode'])->name('rka.kode');
