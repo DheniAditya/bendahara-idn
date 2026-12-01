@@ -7,6 +7,7 @@ use App\Services\Pengajuan\SignatureStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
@@ -90,8 +91,13 @@ class PengaturanController extends Controller
     public function rekening(Request $request): View
     {
         $q = trim((string) $request->query('q'));
+        if (! Schema::hasTable('rekenings')) {
+            return view('pengaturan.rekening', ['belumMigrasi' => true, 'list' => collect(), 'ubah' => null, 'tambah' => false, 'q' => $q]);
+        }
 
         return view('pengaturan.rekening', [
+            'belumMigrasi' => false,
+            'tambah' => $request->boolean('tambah') || session()->hasOldInput(),
             'list' => Rekening::query()
                 ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w
                     ->where('nama', 'like', "%{$q}%")->orWhere('nomor', 'like', "%{$q}%")

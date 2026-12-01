@@ -3,48 +3,65 @@
 
 @section('content')
 <div class="page-head">
-    <div>
+    <div style="max-width: 640px">
         <p class="muted mono">PENGATURAN</p>
         <h1>Rekening Tujuan</h1>
-        <p class="muted">Rekening yang sering dipakai. Saat membuat pengajuan, cukup pilih dari daftar ini untuk mengisi bank, nomor, dan atas nama.</p>
+        <p class="muted">Rekening yang sering dipakai. Saat mengisi pengajuan, pilih dari daftar ini untuk mengisi bank, nomor, dan atas nama sekaligus.</p>
     </div>
-    <form method="get" class="search-box" role="search">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <label class="sr-only" for="cari-rekening">Cari rekening</label>
-        <input id="cari-rekening" type="search" name="q" value="{{ $q }}" placeholder="Cari nama, nomor, bank…">
-    </form>
+    @unless($belumMigrasi)
+    <div class="actions">
+        <form method="get" class="search-box" role="search">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <label class="sr-only" for="cari-rekening">Cari rekening</label>
+            <input id="cari-rekening" type="search" name="q" value="{{ $q }}" placeholder="Cari nama, nomor, bank…">
+        </form>
+        <a class="btn primary" href="{{ route('pengaturan.rekening', ['tambah' => 1]) }}">+ Tambah rekening baru</a>
+    </div>
+    @endunless
 </div>
 
-<section class="card">
+@if($belumMigrasi)
+    <div class="flash warn">
+        <strong>Tabel rekening belum dibuat.</strong> Jalankan perintah berikut di folder aplikasi, lalu muat ulang halaman ini:
+        <pre class="perintah">php artisan migrate</pre>
+    </div>
+@else
+
+@if($tambah || $ubah)
+<section class="card rek-editor">
     <div class="card-head">
-        <h3>{{ $ubah ? 'Ubah rekening' : 'Tambah rekening' }}</h3>
-        @if($ubah)<a class="small" href="{{ route('pengaturan.rekening') }}">Batal ubah</a>@endif
+        <h3>{{ $ubah ? 'Edit rekening' : 'Tambah rekening baru' }}</h3>
+        <a class="btn small" href="{{ route('pengaturan.rekening') }}">Tutup</a>
     </div>
     <form method="post" action="{{ $ubah ? route('pengaturan.rekening.update', $ubah) : route('pengaturan.rekening.store') }}" class="rek-form">
         @csrf
         @if($ubah) @method('PUT') @endif
         <label class="field"><span>Bank</span>
-            <input name="bank" value="{{ old('bank', $ubah?->bank) }}" required placeholder="BSI" list="list-bank"></label>
+            <input name="bank" value="{{ old('bank', $ubah?->bank) }}" required placeholder="BSI" list="list-bank" autofocus></label>
         <label class="field"><span>Nomor rekening</span>
             <input name="nomor" value="{{ old('nomor', $ubah?->nomor) }}" required placeholder="7202954884" inputmode="numeric"></label>
         <label class="field"><span>Atas nama</span>
             <input name="nama" value="{{ old('nama', $ubah?->nama) }}" required placeholder="Nama pemilik rekening"></label>
         <label class="field"><span>Keterangan <small class="muted">(opsional)</small></span>
-            <input name="keterangan" value="{{ old('keterangan', $ubah?->keterangan) }}" placeholder="Katering, Pembina ekskul…"></label>
-        <button class="btn primary">{{ $ubah ? 'Simpan' : '+ Tambah' }}</button>
+            <input name="keterangan" value="{{ old('keterangan', $ubah?->keterangan) }}" placeholder="Katering, pembina ekskul…"></label>
+        <button class="btn primary">{{ $ubah ? 'Simpan perubahan' : 'Simpan rekening' }}</button>
     </form>
     <datalist id="list-bank">
         @foreach(['BSI', 'BCA', 'BRI', 'BNI', 'Mandiri', 'BPD Jateng', 'Muamalat', 'CIMB Niaga', 'BTN'] as $b)<option value="{{ $b }}">@endforeach
     </datalist>
 </section>
+@endif
 
 <section class="card flush">
     <div class="card-bar">
-        <h3 style="margin: 0; font-size: 15px">Daftar rekening</h3>
-        <span class="small muted">{{ $list->count() }} rekening</span>
+        <h3 style="margin: 0; font-size: 15px">Rekening tersimpan</h3>
+        <span class="small muted">{{ $list->count() }} rekening{{ $q !== '' ? ' · hasil cari "'.$q.'"' : '' }}</span>
     </div>
     @if($list->isEmpty())
-        <p class="muted empty">{{ $q !== '' ? 'Tidak ada rekening yang cocok.' : 'Belum ada rekening tersimpan.' }}</p>
+        <div class="empty">
+            <p class="muted" style="margin: 0 0 12px">{{ $q !== '' ? 'Tidak ada rekening yang cocok.' : 'Belum ada rekening tersimpan.' }}</p>
+            @if($q === '')<a class="btn primary small" href="{{ route('pengaturan.rekening', ['tambah' => 1]) }}">+ Tambah rekening baru</a>@endif
+        </div>
     @else
     <div class="table-wrap">
     <table class="table meja-table rek">
@@ -57,12 +74,14 @@
                 <td>{{ $r->nama }}</td>
                 <td class="muted">{{ $r->keterangan ?: '—' }}</td>
                 <td class="aksi">
-                    <div class="actions" style="flex-wrap: nowrap">
-                        <a class="btn small" href="{{ route('pengaturan.rekening', ['ubah' => $r->id]) }}">Ubah</a>
+                    <div class="aksi-baris">
+                        <a class="btn small" href="{{ route('pengaturan.rekening', ['ubah' => $r->id]) }}">
+                            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit
+                        </a>
                         <form method="post" action="{{ route('pengaturan.rekening.destroy', $r) }}" onsubmit="return confirm('Hapus rekening {{ addslashes($r->bank.' '.$r->nomor.' a.n '.$r->nama) }} dari daftar?')">
                             @csrf @method('DELETE')
-                            <button class="hapus" title="Hapus rekening" aria-label="Hapus rekening {{ $r->nama }}">
-                                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>
+                            <button class="btn small danger-soft" aria-label="Hapus rekening {{ $r->nama }}">
+                                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Hapus
                             </button>
                         </form>
                     </div>
@@ -74,4 +93,5 @@
     </div>
     @endif
 </section>
+@endif
 @endsection

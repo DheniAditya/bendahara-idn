@@ -6,6 +6,7 @@ use App\Contracts\DocumentReader;
 use App\Models\Rekening;
 use App\Services\Beranda\Antrean;
 use App\Services\DocumentReader\PdfFormReader;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,7 +27,8 @@ class AppServiceProvider extends ServiceProvider
             $view->with('antrean', $this->app->make(Antrean::class));
         });
         View::composer('pengajuan._data', function ($view) {
-            $view->with('rekeningTujuan', Rekening::query()->orderBy('nama')->get());
+            // Aman bila migrasi tabel rekenings belum dijalankan.
+            $view->with('rekeningTujuan', Schema::hasTable('rekenings') ? Rekening::query()->orderBy('nama')->get() : collect());
         });
     }
 }

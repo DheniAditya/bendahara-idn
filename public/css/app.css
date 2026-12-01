@@ -401,3 +401,6 @@ body.guest { background: linear-gradient(180deg, rgba(8, 37, 79, .88), rgba(8, 3
 .btn.danger-soft { color: #be123c; border-color: #fecdd3; background: #fff; }
 .btn.danger-soft:hover { background: #fff1f2; }
 .ttd-bawah .btn.small .ico { width: 15px; height: 15px; }
+.rek-editor { border-top: 3px solid var(--navy-3); }
+.aksi-baris .btn.small .ico { width: 15px; height: 15px; }
+pre.perintah { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: #0f172a; color: #e2e8f0; font-size: 13px; width: max-content; max-width: 100%; overflow-x: auto; }
