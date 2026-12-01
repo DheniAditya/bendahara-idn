@@ -11,7 +11,7 @@
         <th class="num">Nominal</th>
         <th class="num">Sisa RKA</th>
         <th>Status</th>
-        @if($hapus ?? false)<th><span class="sr-only">Aksi</span></th>@endif
+        <th><span class="sr-only">Aksi</span></th>
     </tr>
     </thead>
     <tbody>
@@ -44,18 +44,23 @@
                 <span class="badge {{ $kelas }}">{{ $label }}</span>
                 @if($p->rka_status === 'melebihi')<span class="badge err">Melebihi RKA</span>@endif
             </td>
-            @if($hapus ?? false)
             <td class="aksi" onclick="event.stopPropagation()">
-                <form method="post" action="{{ route('pengajuan.destroy', $p) }}"
-                      onsubmit="return confirm('Hapus pengajuan &quot;{{ addslashes($p->digunakan_untuk) }}&quot; {{ $p->nomor ? '('.$p->nomor.')' : '' }} dari aplikasi?\n\nSheet Nomor Pengajuan dan RKA tidak ikut diubah.')">
-                    @csrf @method('DELETE')
-                    <input type="hidden" name="tetap" value="1">
-                    <button class="hapus" title="Hapus pengajuan" aria-label="Hapus pengajuan {{ $p->digunakan_untuk }}">
-                        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>
-                    </button>
-                </form>
+                <div class="aksi-baris">
+                    @if($label === 'Siap surat')
+                        <a class="btn small outline" href="{{ route('surat.create', ['pilih' => [$p->nomor]]) }}">Lanjut surat →</a>
+                    @endif
+                    @if($hapus ?? true)
+                    <form method="post" action="{{ route('pengajuan.destroy', $p) }}"
+                          onsubmit="return confirm('Hapus pengajuan &quot;{{ addslashes($p->digunakan_untuk) }}&quot; {{ $p->nomor ? '('.$p->nomor.')' : '' }} dari aplikasi?\n\nSheet Nomor Pengajuan dan RKA tidak ikut diubah.')">
+                        @csrf @method('DELETE')
+                        <input type="hidden" name="tetap" value="1">
+                        <button class="hapus" title="Hapus pengajuan" aria-label="Hapus pengajuan {{ $p->digunakan_untuk }}">
+                            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>
+                        </button>
+                    </form>
+                    @endif
+                </div>
             </td>
-            @endif
         </tr>
     @endforeach
     </tbody>

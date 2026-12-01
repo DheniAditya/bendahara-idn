@@ -23,9 +23,6 @@
         @include('pengajuan._tabs', ['rute' => 'pengajuan.index', 'filter' => $filter, 'extra' => ['q' => $q ?: null]])
         <div class="actions">
             <span class="small muted">{{ $list->total() }} pengajuan</span>
-            @if($filter === 'siap' && $list->total())
-                <a class="btn primary small" href="{{ route('surat.create') }}">Lanjut ke surat →</a>
-            @endif
         </div>
     </div>
     @include('pengajuan._table', ['list' => $list])

@@ -25,8 +25,11 @@ class SuratController extends Controller
         return view('surat.index', ['list' => Surat::latest()->paginate(20)]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        // ?pilih=FPA/... (dari tombol "Lanjut ke surat" di baris pengajuan): hanya nomor itu yang dicentang.
+        $hanya = array_filter((array) $request->query('pilih', []), 'is_string');
+
         $baris = [];
         $error = null;
         try {
@@ -44,7 +47,9 @@ class SuratController extends Controller
             $b['pengajuan'] = $diAplikasi[$b['nomor']] ?? null;
             $b['dikecualikan'] = in_array($b['sumber'], $kecuali, true);
             // Dicentang otomatis: diproses di aplikasi, belum pernah masuk surat, bukan sumber yang dikecualikan.
-            $b['pilih'] = $b['pengajuan'] && ! $b['surat'] && ! $b['dikecualikan'];
+            $b['pilih'] = $hanya
+                ? in_array($b['nomor'], $hanya, true)
+                : $b['pengajuan'] && ! $b['surat'] && ! $b['dikecualikan'];
             $b['pemohon'] = SuratService::pemohonRapi($b['pengaju']);
         }
         unset($b);
