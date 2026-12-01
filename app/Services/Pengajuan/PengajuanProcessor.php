@@ -34,6 +34,12 @@ class PengajuanProcessor
             foreach ($plan['nomor']['duplikat'] as $d) {
                 $plan['warnings'][] = "Kemungkinan pengajuan ganda: perihal, rekening, dan nominal sama dengan {$d['nomor']} (baris {$d['row']}).";
             }
+            $ganda = array_column($plan['nomor']['duplikat'], 'nomor');
+            foreach ($plan['nomor']['perihal_sama'] ?? [] as $d) {
+                if (! in_array($d['nomor'], $ganda, true)) {
+                    $plan['warnings'][] = "Perihal yang sama sudah tercatat di sheet: {$d['nomor']} (baris {$d['row']}). Pastikan bukan pengajuan dobel.";
+                }
+            }
             if ($plan['nomor']['nomor_ganda']) {
                 $plan['warnings'][] = 'Ada nomor ganda di sheet: '.implode(', ', $plan['nomor']['nomor_ganda']).'.';
             }

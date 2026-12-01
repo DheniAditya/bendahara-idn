@@ -4,6 +4,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\RkaController;
+use App\Http\Controllers\SuratController;
+use App\Http\Controllers\UangSakuController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -24,6 +26,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/pengajuan/{pengajuan}/pdf', [PengajuanController::class, 'buatPdf'])->name('pengajuan.pdf.buat');
     Route::get('/pengajuan/{pengajuan}/pdf', [PengajuanController::class, 'pdf'])->name('pengajuan.pdf');
     Route::get('/pengajuan/{pengajuan}/berkas/{jenis}/{index?}', [PengajuanController::class, 'berkas'])->name('pengajuan.berkas');
+
+    Route::resource('surat', SuratController::class)->only(['index', 'create', 'store', 'show', 'update', 'destroy']);
+    Route::get('/surat/{surat}/pdf', [SuratController::class, 'pdf'])->name('surat.pdf');
+
+    Route::get('/uang-saku', [UangSakuController::class, 'create'])->name('uang-saku.create');
+    Route::post('/uang-saku', [UangSakuController::class, 'store'])->name('uang-saku.store');
 
     Route::get('/rka/cari', [RkaController::class, 'search'])->name('rka.search');
     Route::get('/rka/kode', [RkaController::class, 'kode'])->name('rka.kode');

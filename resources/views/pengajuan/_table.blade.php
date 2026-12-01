@@ -19,7 +19,7 @@
         <tr onclick="location.href='{{ route('pengajuan.show', $p) }}'" class="clickable">
             <td>{{ $p->tanggal->format('d/m/Y') }}</td>
             <td class="mono">{{ $p->nomor ?? '—' }}</td>
-            <td>{{ $p->digunakan_untuk }}</td>
+            <td>{{ $p->digunakan_untuk }} @if($p->mode === 'uang_saku')<span class="badge">Uang saku</span>@elseif($p->mode === 'dari_pdf')<span class="badge">PDF masuk</span>@endif</td>
             <td>{{ $p->bank }} a.n {{ $p->rekening_nama }}</td>
             <td class="num">{{ $p->totalRupiah() }}</td>
             <td>{{ $p->sumber_dana }}</td>

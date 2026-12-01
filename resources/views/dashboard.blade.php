@@ -35,12 +35,12 @@
         </form>
     </div>
     <div class="card">
-        <h3>Tahapan aplikasi</h3>
-        <ol class="plain-ol">
-            <li><strong>Pengajuan</strong> — aktif</li>
-            <li class="muted">Surat Pencairan — tahap 2</li>
-            <li class="muted">Uang Saku — tahap 3</li>
-        </ol>
+        <h3>Pintasan</h3>
+        <ul class="plain pintasan">
+            <li><a href="{{ route('surat.create') }}">Buat Surat Permohonan Pencairan Dana →</a></li>
+            <li><a href="{{ route('uang-saku.create') }}">Form Tarik Uang Saku dari kuitansi →</a></li>
+            <li><a href="{{ route('pengajuan.create', ['mode' => 'dari_pdf']) }}">Proses form PDF masuk →</a></li>
+        </ul>
     </div>
 </div>
 

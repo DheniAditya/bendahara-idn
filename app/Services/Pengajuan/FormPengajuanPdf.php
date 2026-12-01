@@ -9,7 +9,7 @@ use App\Support\Rupiah;
 use App\Support\TanggalIndonesia;
 use App\Support\Terbilang;
 use Illuminate\Support\Facades\Storage;
-use setasign\Fpdi\Tcpdf\Fpdi;
+use App\Services\Pdf\Fpdi;
 
 /**
  * Membuat Form Pengajuan Dana (A4 landscape, kop Yayasan IDN) dari nol dengan
@@ -220,22 +220,20 @@ class FormPengajuanPdf
         $this->color([0, 0, 0]);
 
         $items = $p->items->values();
-        $jumlahBaris = max(10, $items->count());
+        // Ruang yang tersedia untuk baris rincian (satuan contoh). Contoh asli: 10 baris = 122.3;
+        // sisa halaman di bawah tanda tangan boleh dipakai (lebih sedikit bila ada teks lampiran).
+        $anggaran = 122.3 + (($p->lampiran_teks || $p->lampiran_link) ? 22 : 40);
 
-        // Tinggi tiap baris (satuan contoh): minimal 11.4, bertambah bila teks membungkus.
-        $tinggi = [];
-        for ($i = 0; $i < $jumlahBaris; $i++) {
-            $it = $items[$i] ?? null;
-            $h = 11.4;
-            if ($it) {
-                foreach ([[$it->jenis, 1, 7], [$it->spesifikasi ?? '', 2, 6.3]] as [$txt, $col, $size]) {
-                    $this->font('R', $size);
-                    $need = $pdf->getStringHeight($this->s($c[$col + 1] - $c[$col]), (string) $txt) / self::SKALA + 2;
-                    $h = max($h, $need);
-                }
+        // Perkecil huruf rincian bertahap sampai semua baris muat dalam satu halaman.
+        foreach ([1.0, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6] as $sk) {
+            $tinggi = $this->tinggiBaris($items, max(10, $items->count()), $sk, $c);
+            if (array_sum($tinggi) <= $anggaran) {
+                break;
             }
-            $tinggi[] = $h;
         }
+        $this->skalaRincian = $sk;
+        $fs = fn (float $size) => $size * $sk;
+
         $mulai = 180.7;
         $akhir = $mulai + array_sum($tinggi);
         $contohAkhir = 303.0; // akhir 10 baris pada form contoh
@@ -246,18 +244,18 @@ class FormPengajuanPdf
             for ($k = 0; $k < 7; $k++) {
                 $this->box($c[$k], $y, $c[$k + 1], $y + $h);
             }
-            $this->font('R', 6.3);
+            $this->font('R', $fs(6.3));
             $this->text($c[0], $y, $c[1], $y + $h, (string) ($i + 1));
             if ($it) {
-                $this->font('R', 7);
+                $this->font('R', $fs(7));
                 $this->text($c[1], $y, $c[2], $y + $h, $it->jenis, 'L');
-                $this->font('R', 6.3);
+                $this->font('R', $fs(6.3));
                 $this->text($c[2], $y, $c[3], $y + $h, (string) $it->spesifikasi, 'L');
                 $this->text($c[3], $y, $c[4], $y + $h, $it->volumeText());
                 $this->text($c[4], $y, $c[5], $y + $h, (string) $it->satuan);
                 $this->text($c[5], $y, $c[6], $y + $h, Rupiah::format($it->harga), 'C', 'M', true);
             }
-            $this->font('R', 6.3);
+            $this->font('R', $fs(6.3));
             $this->text($c[6], $y, $c[7], $y + $h, Rupiah::format($it?->jumlah ?? 0), 'R', 'M', true);
             $y += $h;
         }
@@ -290,6 +288,32 @@ class FormPengajuanPdf
 
         // Bagian bawah digeser sebanyak kelebihan tinggi tabel.
         $this->dy += max(0, $akhir - $contohAkhir) * self::SKALA;
+    }
+
+    private float $skalaRincian = 1.0;
+
+    /**
+     * Tinggi tiap baris rincian (satuan contoh) pada skala huruf tertentu:
+     * minimal 11.4 × skala, bertambah bila jenis/spesifikasi membungkus.
+     */
+    private function tinggiBaris($items, int $jumlahBaris, float $sk, array $c): array
+    {
+        $pdf = $this->pdf;
+        $tinggi = [];
+        for ($i = 0; $i < $jumlahBaris; $i++) {
+            $it = $items[$i] ?? null;
+            $h = 11.4 * $sk;
+            if ($it) {
+                foreach ([[$it->jenis, 1, 7], [$it->spesifikasi ?? '', 2, 6.3]] as [$txt, $col, $size]) {
+                    $this->font('R', $size * $sk);
+                    $need = $pdf->getStringHeight($this->s($c[$col + 1] - $c[$col]), (string) $txt) / self::SKALA + 1.5 * $sk;
+                    $h = max($h, $need);
+                }
+            }
+            $tinggi[] = $h;
+        }
+
+        return $tinggi;
     }
 
     private function rekening(Pengajuan $p): void

@@ -4,8 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Contracts\DocumentReader;
 use App\Models\Pengajuan;
-use App\Services\Pengajuan\FormPengajuanOverlay;
-use App\Services\Pengajuan\FormPengajuanPdf;
+use App\Services\Pengajuan\PengajuanPdfService;
 use App\Services\Pengajuan\PengajuanProcessor;
 use App\Support\Rupiah;
 use Illuminate\Http\RedirectResponse;
@@ -149,18 +148,12 @@ class PengajuanController extends Controller
 
     public function pdf(Request $request, Pengajuan $pengajuan): BinaryFileResponse|RedirectResponse
     {
-        $stale = ! $pengajuan->pdf_path
-            || ! Storage::disk('local')->exists($pengajuan->pdf_path)
-            || ($pengajuan->pdf_generated_at && $pengajuan->updated_at->gt($pengajuan->pdf_generated_at->addSeconds(2)));
-        if ($stale) {
-            try {
-                $pengajuan->load('items');
-                $this->generatePdf($pengajuan);
-            } catch (Throwable $e) {
-                report($e);
+        try {
+            app(PengajuanPdfService::class)->ensure($pengajuan);
+        } catch (Throwable $e) {
+            report($e);
 
-                return back()->with('error', 'PDF gagal dibuat: '.$e->getMessage());
-            }
+            return back()->with('error', 'PDF gagal dibuat: '.$e->getMessage());
         }
         $path = Storage::disk('local')->path($pengajuan->pdf_path);
         $nama = $pengajuan->namaFile();
@@ -183,36 +176,10 @@ class PengajuanController extends Controller
 
     // ------------------------------------------------------------------
 
-    /**
-     * Form dari pengaju diisi langsung di atas PDF aslinya; form buatan aplikasi dibuat dari nol.
-     *
-     * @return string[] catatan
-     */
+    /** @return string[] catatan */
     private function generatePdf(Pengajuan $p): array
     {
-        $catatan = [];
-        $rel = null;
-        if ($p->mode === 'dari_pdf' && $p->sumber_pdf_path) {
-            $overlay = app(FormPengajuanOverlay::class);
-            try {
-                $rel = $overlay->generate($p);
-                $catatan = $overlay->warnings;
-            } catch (Throwable $e) {
-                report($e);
-                $catatan[] = 'Form asli tidak bisa diisi langsung ('.$e->getMessage().'), jadi form dibuat ulang dengan layout standar.';
-            }
-        }
-        if ($rel === null) {
-            $gen = app(FormPengajuanPdf::class);
-            $rel = $gen->generate($p);
-            $catatan = array_merge($catatan, $gen->warnings);
-        }
-        if ($p->pdf_path && $p->pdf_path !== $rel) {
-            Storage::disk('local')->delete($p->pdf_path);
-        }
-        $p->forceFill(['pdf_path' => $rel, 'pdf_generated_at' => now()])->saveQuietly();
-
-        return $catatan;
+        return app(PengajuanPdfService::class)->generate($p);
     }
 
     /** Field yang boleh diisi dari hasil baca PDF. */
@@ -308,7 +275,7 @@ class PengajuanController extends Controller
         $request->merge(['items' => $items]);
 
         $data = $request->validate([
-            'mode' => ['required', Rule::in(['baru', 'dari_pdf'])],
+            'mode' => ['required', Rule::in(['baru', 'dari_pdf', 'uang_saku'])],
             'tanggal' => ['required', 'date'],
             'diperlukan_tanggal' => ['required', 'date'],
             'permintaan_dari' => ['required', 'string', 'max:100'],

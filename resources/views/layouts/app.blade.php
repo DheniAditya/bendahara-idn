@@ -22,8 +22,8 @@
     <nav>
         <a href="{{ route('dashboard') }}" @class(['active' => request()->routeIs('dashboard')])>Beranda</a>
         <a href="{{ route('pengajuan.index') }}" @class(['active' => request()->routeIs('pengajuan.*')])>Pengajuan</a>
-        <span class="nav-soon" title="Tahap 2">Surat Pencairan</span>
-        <span class="nav-soon" title="Tahap 3">Uang Saku</span>
+        <a href="{{ route('surat.index') }}" @class(['active' => request()->routeIs('surat.*')])>Surat Pencairan</a>
+        <a href="{{ route('uang-saku.create') }}" @class(['active' => request()->routeIs('uang-saku.*')])>Uang Saku</a>
     </nav>
     <div class="user">
         @if(auth()->user()->avatar)

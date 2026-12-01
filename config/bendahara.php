@@ -22,6 +22,31 @@ return [
 
     'sumber_dana' => ['SPP', 'Daftar Ulang', 'Uang Pangkal', 'Titipan'],
 
+    // Tanggal Hijriah mengikuti acuan ini (Kemenag bisa berbeda ±1 hari dari kalender lain).
+    // Perbarui bila tanggal Hijriah di surat meleset; bisa juga diedit langsung di form surat.
+    'hijriah' => [
+        'acuan' => ['masehi' => env('HIJRIAH_ACUAN_MASEHI', '2026-11-12'), 'hijriah' => [1, 6, 1448]], // 1 Jumadil Akhir 1448 H
+    ],
+
+    'surat' => [
+        // Sumber dana yang tidak lewat Surat Permohonan Pencairan Dana.
+        'sumber_dikecualikan' => ['Uang Pangkal'],
+        'kepada' => ['Ibu Deny Kurnia Nawangsari', 'Bendahara Yayasan IDN', 'di Tempat'],
+        'penandatangan' => [
+            'bendahara' => ['judul' => 'Diajukan Oleh,', 'nama' => 'Deni Aditya W', 'jabatan' => 'Bendahara Unit'],
+            'kepala_unit' => ['judul' => 'Mengetahui / Menyetujui,', 'nama' => 'Salim Hartono, S.Kom', 'jabatan' => 'Kepala Unit/Bidang'],
+        ],
+        // Berapa baris terakhir sheet Nomor Pengajuan yang ditampilkan untuk dipilih.
+        'baris_ditampilkan' => 80,
+    ],
+
+    'uang_saku' => [
+        'bank' => 'BSI',
+        'rekening_nama' => 'Deni Aditya Warman',
+        'rekening_nomor' => '7202954884',
+        'sumber_dana' => 'Titipan',
+    ],
+
     // Pengajuan di atas nilai ini otomatis memakai kolom tanda tangan Direktur Pendidikan.
     'batas_ttd_direktur' => 3000000,
 

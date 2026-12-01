@@ -113,6 +113,30 @@
     </section>
 </div>
 
+@if(! empty($p->meta['kuitansi']))
+<section class="card">
+    <h3>Kuitansi simpanan ({{ count($p->meta['kuitansi']) }})</h3>
+    <div class="table-wrap">
+    <table class="table compact">
+        <thead><tr><th>No</th><th>Nama lengkap (kuitansi)</th><th>Nama di form</th><th>No. kuitansi</th><th>Tanggal</th><th>Produk</th><th class="num">Jumlah</th></tr></thead>
+        <tbody>
+        @foreach($p->meta['kuitansi'] as $i => $k)
+            <tr>
+                <td>{{ $i + 1 }}</td>
+                <td>{{ $k['nama'] }}</td>
+                <td>{{ $k['nama_form'] }}</td>
+                <td class="mono">{{ $k['nomor'] }}</td>
+                <td>{{ $k['tanggal'] }}</td>
+                <td>{{ $k['kode_produk'] }} @if($k['jenis'] === 'setoran')<span class="badge err">Setoran</span>@endif</td>
+                <td class="num">{{ Rupiah::format($k['jumlah']) }}</td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+    </div>
+</section>
+@endif
+
 <section class="card">
     <h3>Rincian</h3>
     <div class="table-wrap">
@@ -120,7 +144,7 @@
         <thead><tr><th>No</th><th>Jenis</th><th>Spesifikasi</th><th>Volume</th><th>Satuan</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
         <tbody>
         @foreach($p->items as $i => $it)
-            <tr><td>{{ $i + 1 }}</td><td>{{ $it->jenis }}</td><td>{{ $it->spesifikasi }}</td><td>{{ $it->volumeText() }}</td>
+            <tr><td>{{ $i + 1 }}</td><td>{{ $it->jenis }}</td><td>{!! nl2br(e($it->spesifikasi)) !!}</td><td>{{ $it->volumeText() }}</td>
                 <td>{{ $it->satuan }}</td><td class="num">{{ Rupiah::format($it->harga) }}</td><td class="num">{{ Rupiah::format($it->jumlah) }}</td></tr>
         @endforeach
         </tbody>

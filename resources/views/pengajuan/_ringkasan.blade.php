@@ -16,7 +16,7 @@
         <thead><tr><th>Jenis</th><th>Spesifikasi</th><th class="num">Vol</th><th>Satuan</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
         <tbody>
         @foreach($p->items as $it)
-            <tr><td>{{ $it->jenis }}</td><td>{{ $it->spesifikasi }}</td><td class="num">{{ $it->volumeText() }}</td><td>{{ $it->satuan }}</td>
+            <tr><td>{{ $it->jenis }}</td><td>{!! nl2br(e($it->spesifikasi)) !!}</td><td class="num">{{ $it->volumeText() }}</td><td>{{ $it->satuan }}</td>
                 <td class="num">{{ Rupiah::format($it->harga) }}</td><td class="num">{{ Rupiah::format($it->jumlah) }}</td></tr>
         @endforeach
         </tbody>

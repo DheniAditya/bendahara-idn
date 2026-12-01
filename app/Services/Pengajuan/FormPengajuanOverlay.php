@@ -10,7 +10,7 @@ use App\Support\Rupiah;
 use App\Support\Terbilang;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
-use setasign\Fpdi\Tcpdf\Fpdi;
+use App\Services\Pdf\Fpdi;
 
 /**
  * Mengisi form PDF dari pengaju langsung di atas file aslinya:

@@ -6,8 +6,8 @@ Dijalankan di laptop dengan `php artisan serve`, terhubung ke Google Sheets/Driv
 | Tahap | Modul | Status |
 |---|---|---|
 | 1 | Kerangka, login Google, **Pengajuan** (nomor FPA, RKA, form PDF) | ✅ |
-| 2 | Surat Permohonan Pencairan Dana (KU.02) | menyusul |
-| 3 | Uang Saku | menyusul |
+| 2 | Surat Permohonan Pencairan Dana (KU.02) | ✅ |
+| 3 | Uang Saku (Form Tarik Uang Saku dari kuitansi) | ✅ |
 
 ## Kebutuhan
 
@@ -74,6 +74,30 @@ Kolom tanda tangan ketiga otomatis Direktur Pendidikan bila total > Rp3.000.000,
 Lampiran (PDF/JPG/PNG) bisa digabung di belakang form. Catatan: FPDI versi gratis hanya bisa membaca PDF tanpa
 kompresi xref (umumnya PDF ≤ 1.4). Bila gagal, simpan ulang PDF-nya (Print → Save as PDF) atau unggah sebagai gambar.
 
+## Modul Surat Pencairan (Tahap 2)
+
+1. **Surat Pencairan → Buat surat**: daftar pengajuan dari sheet Nomor Pengajuan (80 baris terakhir).
+   Tercentang otomatis: pengajuan yang diproses di aplikasi dan belum pernah masuk surat. Uang Pangkal tidak bisa dipilih.
+2. Nama pemohon di lampiran bisa diedit (default kolom Pengaju; vendor dirapikan, mis. `IDN EDU WISATA PT` → `PT IDN Edu Wisata`).
+3. Form PDF tiap pengajuan: dari aplikasi, dari PDF yang diunggah (dicocokkan lewat "Nomor :" di form atau nomor di nama file),
+   atau file "Form Pengajuan Solo - <perihal>.pdf" yang sudah ada di folder Drive publik. Form diunggah ke folder publik
+   (file dengan nama sama tidak diunggah ulang) dan link-nya dipasang di lampiran.
+4. PDF surat (Letter): kop, ringkasan SPP / Daftar Ulang / Titipan / TOTAL + terbilang, tanggal Masehi / Hijriah,
+   tanda tangan Deni & Salim, lalu lampiran tabel dengan chip link "PDF". Font DM Sans (pengganti Google Sans).
+5. Tanggal Hijriah mengikuti acuan di `config/bendahara.php` (`hijriah.acuan`, Kemenag) dan bisa diedit di form/halaman surat.
+
+Sheet Nomor Pengajuan dan RKA tidak diubah oleh modul ini.
+
+## Modul Uang Saku (Tahap 3)
+
+1. **Uang Saku**: unggah PDF kuitansi simpanan wajib (banyak file, atau satu PDF berisi banyak kuitansi).
+2. Dibaca otomatis: nomor kuitansi, tanggal, nama, jumlah, kode produk, jenis transaksi.
+   Nama di form = dua kata awal (awalan Muhammad/M./Moch. dilewati). Peringatan untuk kuitansi Setoran, produk bukan
+   SIMPANAN WAJIB, kuitansi ganda, dan tanggal berbeda-beda.
+3. Hasilnya pengajuan biasa: "Tarik Uang Saku <tanggal>", sumber Titipan, Non RKA, rekening BSI a.n Deni Aditya Warman,
+   kuitansi digabung sebagai lampiran. Tekan **Proses** untuk nomor & sheet Nomor Pengajuan (RKA tidak ditulis).
+4. Form dengan banyak siswa otomatis memperkecil huruf rincian supaya tetap satu halaman.
+
 ## Struktur
 
 ```
@@ -97,4 +121,4 @@ composer test
 
 ## Lisensi pihak ketiga
 
-Font Caladea (`resources/fonts`) berlisensi Apache 2.0.
+Font Caladea (`resources/fonts`) berlisensi Apache 2.0; DM Sans berlisensi SIL OFL 1.1 (`resources/fonts/OFL-DMSans.txt`).

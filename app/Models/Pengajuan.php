@@ -17,6 +17,7 @@ class Pengajuan extends Model
             'tanggal' => 'date',
             'diperlukan_tanggal' => 'date',
             'lampiran_files' => 'array',
+            'meta' => 'array',
             'processed_sheet_at' => 'datetime',
             'processed_rka_at' => 'datetime',
             'pdf_generated_at' => 'datetime',

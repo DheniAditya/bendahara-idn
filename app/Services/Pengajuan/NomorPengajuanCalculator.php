@@ -13,7 +13,7 @@ class NomorPengajuanCalculator
 {
     /**
      * @param  array<int, array<int, mixed>>  $values  hasil get A1:H (FORMATTED_VALUE), index 0 = baris 1
-     * @return array{nomor:string, row:int, nomor_terakhir:?string, nomor_ganda:string[], duplikat:array<int,array{row:int,nomor:string}>}
+     * @return array{nomor:string, row:int, nomor_terakhir:?string, nomor_ganda:string[], duplikat:array<int,array{row:int,nomor:string}>, perihal_sama:array<int,array{row:int,nomor:string}>}
      */
     public static function analyze(array $values, string $perihal, string $rekeningNomor, int $nominal, string $prefixDefault): array
     {
@@ -23,6 +23,7 @@ class NomorPengajuanCalculator
         $hitung = [];
         $lastFilled = 1; // baris header
         $duplikat = [];
+        $perihalSama = [];
 
         $perihalNorm = self::norm($perihal);
         $rekDigits = preg_replace('/\D+/', '', preg_replace('/^\(\d+\)\s*/', '', $rekeningNomor));
@@ -44,6 +45,7 @@ class NomorPengajuanCalculator
                 }
             }
             if ($row > 1 && $c !== '' && self::norm($c) === $perihalNorm) {
+                $perihalSama[] = ['row' => $row, 'nomor' => $b];
                 $e = (string) ($r[4] ?? '');
                 $f = $r[5] ?? '';
                 $eDigits = preg_replace('/\D+/', '', $e);
@@ -60,6 +62,7 @@ class NomorPengajuanCalculator
             'nomor_terakhir' => $nomorTerakhir,
             'nomor_ganda' => array_keys(array_filter($hitung, fn ($n) => $n > 1)),
             'duplikat' => $duplikat,
+            'perihal_sama' => $perihalSama,
         ];
     }
 
