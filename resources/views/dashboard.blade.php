@@ -69,32 +69,10 @@
     @include('pengajuan._table', ['list' => $terbaru, 'hapus' => true])
 </section>
 
-<div class="grid-2 top">
-    <div class="card">
-        <div class="card-head">
-            <h3>Tanda tangan</h3>
-            <form method="post" action="{{ route('ttd.refresh') }}">
-                @csrf
-                <button class="btn small">Ambil ulang dari Drive</button>
-            </form>
-        </div>
-        <ul class="plain">
-            @foreach(config('bendahara.penandatangan') as $key => $info)
-                <li>
-                    <span @class(['dot', 'on' => $ttd[$key]])></span>
-                    {{ $info['nama'] }}
-                    @unless($ttd[$key])<small class="muted">— belum ada</small>@endunless
-                </li>
-            @endforeach
-        </ul>
-    </div>
-    <div class="card">
-        <h3>Pintasan</h3>
-        <ul class="plain pintasan">
-            <li><a href="{{ route('uang-saku.create') }}">Form Tarik Uang Saku dari kuitansi →</a></li>
-            <li><a href="{{ route('surat.create') }}">Buat Surat Permohonan Pencairan Dana →</a></li>
-            <li><a href="{{ route('pengajuan.create') }}">Buat pengajuan baru →</a></li>
-        </ul>
-    </div>
+<div class="card pintasan-bar">
+    <h3>Pintasan</h3>
+    <a href="{{ route('uang-saku.create') }}">Form Tarik Uang Saku dari kuitansi →</a>
+    <a href="{{ route('surat.create') }}">Buat Surat Permohonan Pencairan Dana →</a>
+    <a href="{{ route('pengajuan.create') }}">Buat pengajuan baru →</a>
 </div>
 @endsection

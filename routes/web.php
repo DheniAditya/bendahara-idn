@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PengajuanController;
+use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\RkaController;
 use App\Http\Controllers\SuratController;
 use App\Http\Controllers\UangSakuController;
@@ -19,7 +20,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/', fn () => redirect()->route('dashboard'));
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::post('/pengaturan/tanda-tangan', [DashboardController::class, 'refreshSignatures'])->name('ttd.refresh');
+    Route::get('/pengaturan/tanda-tangan', [PengaturanController::class, 'tandaTangan'])->name('pengaturan.ttd');
+    Route::post('/pengaturan/tanda-tangan/ambil-ulang', [PengaturanController::class, 'ambilUlang'])->name('ttd.refresh');
+    Route::get('/pengaturan/tanda-tangan/{key}/gambar', [PengaturanController::class, 'gambar'])->name('pengaturan.ttd.gambar');
+    Route::post('/pengaturan/tanda-tangan/{key}', [PengaturanController::class, 'unggah'])->name('pengaturan.ttd.unggah');
+    Route::delete('/pengaturan/tanda-tangan/{key}', [PengaturanController::class, 'hapus'])->name('pengaturan.ttd.hapus');
 
     Route::resource('pengajuan', PengajuanController::class);
     Route::post('/pengajuan/{pengajuan}/proses', [PengajuanController::class, 'proses'])->name('pengajuan.proses');

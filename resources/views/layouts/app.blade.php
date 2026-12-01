@@ -47,6 +47,11 @@
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
             <span>Pengajuan Uang Saku</span>
         </a>
+        <p class="nav-label">Pengaturan</p>
+        <a href="{{ route('pengaturan.ttd') }}" @class(['active' => request()->routeIs('pengaturan.*')])>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-1 4-6 6-6s1 5 3 5 2-3 4-3 2 2 5 2"/><path d="M3 21h18"/></svg>
+            <span>Tanda Tangan</span>
+        </a>
     </nav>
     <div class="side-user">
         @if(auth()->user()->avatar)

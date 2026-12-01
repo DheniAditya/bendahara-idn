@@ -355,3 +355,22 @@ body.guest { background: linear-gradient(180deg, rgba(8, 37, 79, .88), rgba(8, 3
 @media (max-width: 760px) {
     .alur { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------------------------------------------ pintasan beranda & pengaturan tanda tangan */
+.pintasan-bar { display: flex; align-items: center; gap: 10px 24px; flex-wrap: wrap; padding: 16px 22px; }
+.pintasan-bar h3 { margin: 0 8px 0 0; font-size: 15px; }
+.pintasan-bar a { font-weight: 700; }
+.ttd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ttd-card { display: flex; flex-direction: column; gap: 14px; }
+.ttd-card .card-head { margin: 0; align-items: flex-start; }
+.ttd-card h3 { margin: 0; font-size: 16px; }
+.ttd-card .peran { margin: 2px 0 0; font-size: 12.5px; }
+.ttd-preview { height: 150px; display: grid; place-items: center; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 12px;
+    background: #fff repeating-conic-gradient(#f1f5f9 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.ttd-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ttd-preview .kosong { color: var(--muted); font-size: 13px; font-weight: 600; }
+.ttd-unggah { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.ttd-unggah .baris { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ttd-unggah input[type=file] { flex: 1 1 220px; }
+.ttd-unggah label.cek { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #334155; }
+@media (max-width: 860px) { .ttd-grid { grid-template-columns: 1fr; } }
