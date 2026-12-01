@@ -46,9 +46,6 @@
             </td>
             <td class="aksi" onclick="event.stopPropagation()">
                 <div class="aksi-baris">
-                    @if($label === 'Siap surat')
-                        <a class="btn small outline" href="{{ route('surat.create', ['pilih' => [$p->nomor]]) }}">Lanjut surat →</a>
-                    @endif
                     @if($hapus ?? true)
                     <form method="post" action="{{ route('pengajuan.destroy', $p) }}"
                           onsubmit="return confirm('Hapus pengajuan &quot;{{ addslashes($p->digunakan_untuk) }}&quot; {{ $p->nomor ? '('.$p->nomor.')' : '' }} dari aplikasi?\n\nSheet Nomor Pengajuan dan RKA tidak ikut diubah.')">
