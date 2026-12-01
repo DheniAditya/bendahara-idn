@@ -44,7 +44,15 @@ small, .small { font-size: 12px; }
     background: linear-gradient(180deg, rgba(8, 37, 79, .95), rgba(8, 37, 79, .88)), url("../img/latar-baja.jpg") center / cover no-repeat, var(--navy-3);
 }
 .shell-main { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; }
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 17px; font-weight: 800; padding: 0 8px; }
+.side-toggle { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; }
+.side-toggle:hover { background: rgba(255, 255, 255, .22); }
+.side-open { display: none; align-items: center; gap: 8px; align-self: flex-start; margin: 20px 0 0 32px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--navy-3); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .5); }
+.side-open:hover { background: #f8fafc; }
+.side-tutup .sidebar { display: none; }
+.side-tutup .side-open { display: inline-flex; }
+.side-tutup .side-open + .container { padding-top: 16px; }
 .brand:hover { text-decoration: none; }
 .brand img { height: 26px; width: auto; filter: brightness(0) invert(1); }
 .brand small { color: var(--sky); font-weight: 700; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-left: 2px; }
@@ -327,6 +335,10 @@ body.guest { background: linear-gradient(180deg, rgba(8, 37, 79, .88), rgba(8, 3
 .meja-table td.muted { color: #94a3b8; font-weight: 500; }
 .meja-table .status { white-space: nowrap; }
 .meja-table .status .badge + .badge { margin-left: 4px; }
+.meja-table td.aksi { width: 1%; padding-left: 0; cursor: default; }
+.meja-table td.aksi form { margin: 0; }
+.hapus { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: transparent; color: #94a3b8; cursor: pointer; }
+.hapus:hover { background: #fff1f2; color: #be123c; }
 
 /* layar sempit: menu samping menjadi bilah di atas */
 @media (max-width: 900px) {
@@ -336,6 +348,8 @@ body.guest { background: linear-gradient(180deg, rgba(8, 37, 79, .88), rgba(8, 3
     .side-nav a { min-height: 38px; padding: 6px 10px; }
     .side-user { margin: 0 0 0 auto; padding: 4px; background: none; }
     .side-user .who { display: none; }
+    .side-head { flex: 1; }
+    .side-open { margin: 14px 0 0 18px; }
     .container { padding: 22px 18px 40px; }
 }
 @media (max-width: 760px) {

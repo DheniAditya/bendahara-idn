@@ -59,9 +59,14 @@
 <section class="card flush">
     <div class="card-bar">
         @include('pengajuan._tabs', ['rute' => 'dashboard', 'filter' => $filter])
-        <a class="small" href="{{ route('pengajuan.index', $filter === 'semua' ? [] : ['status' => $filter]) }}">Lihat semua →</a>
+        <div class="actions">
+            @if($filter === 'siap' && $terbaru->isNotEmpty())
+                <a class="btn primary small" href="{{ route('surat.create') }}">Lanjut ke surat →</a>
+            @endif
+            <a class="small" href="{{ route('pengajuan.index', $filter === 'semua' ? [] : ['status' => $filter]) }}">Lihat semua →</a>
+        </div>
     </div>
-    @include('pengajuan._table', ['list' => $terbaru])
+    @include('pengajuan._table', ['list' => $terbaru, 'hapus' => true])
 </section>
 
 <div class="grid-2 top">

@@ -10,17 +10,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=5">
+    <script>try { if (localStorage.getItem('sidebar') === 'tutup') document.documentElement.classList.add('side-tutup'); } catch (e) {}</script>
 </head>
 <body class="{{ auth()->check() ? 'meja' : 'guest' }}">
 @auth
 @php($hitung = $antrean->hitung())
 <div class="shell">
 <aside class="sidebar">
-    <a class="brand" href="{{ route('dashboard') }}">
-        <img src="{{ asset('img/logo-idn.png') }}" alt="IDN">
-        <span>Bendahara <small>Solo</small></span>
-    </a>
+    <div class="side-head">
+        <a class="brand" href="{{ route('dashboard') }}">
+            <img src="{{ asset('img/logo-idn.png') }}" alt="IDN">
+            <span>Bendahara <small>Solo</small></span>
+        </a>
+        <button type="button" class="side-toggle" data-sidebar-toggle aria-label="Sembunyikan menu" title="Sembunyikan menu">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 10l-2 2 2 2"/></svg>
+        </button>
+    </div>
     <nav class="side-nav" aria-label="Menu utama">
         <p class="nav-label">Alur kerja</p>
         <a href="{{ route('dashboard') }}" @class(['active' => request()->routeIs('dashboard')])>
@@ -29,26 +35,17 @@
         </a>
         <a href="{{ route('pengajuan.index') }}" @class(['active' => request()->routeIs('pengajuan.*')])>
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
-            <span>1 · Pengajuan</span>
+            <span>Pengajuan</span>
             @if($hitung['perlu'])<span class="count hot" title="Perlu tindakan">{{ $hitung['perlu'] }}</span>@endif
         </a>
         <a href="{{ route('surat.index') }}" @class(['active' => request()->routeIs('surat.*')])>
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-            <span>2 · Surat Pencairan</span>
+            <span>Surat Pencairan</span>
             @if($hitung['siap'])<span class="count" title="Siap masuk surat">{{ $hitung['siap'] }}</span>@endif
         </a>
         <a href="{{ route('uang-saku.create') }}" @class(['active' => request()->routeIs('uang-saku.*')])>
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
-            <span>Uang Saku</span>
-        </a>
-        <p class="nav-label">Pintasan</p>
-        <a href="{{ route('pengajuan.create', ['mode' => 'dari_pdf']) }}">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
-            <span>Proses form PDF masuk</span>
-        </a>
-        <a href="{{ route('pengajuan.create') }}">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Buat pengajuan baru</span>
+            <span>Pengajuan Uang Saku</span>
         </a>
     </nav>
     <div class="side-user">
@@ -67,6 +64,10 @@
     </div>
 </aside>
 <div class="shell-main">
+    <button type="button" class="side-open" data-sidebar-toggle aria-label="Tampilkan menu" title="Tampilkan menu">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 10l2 2-2 2"/></svg>
+        <span>Menu</span>
+    </button>
 @endauth
 
 <main class="container">
@@ -96,6 +97,14 @@
 </div>
 </div>
 @endauth
+<script>
+document.querySelectorAll('[data-sidebar-toggle]').forEach(function (b) {
+    b.addEventListener('click', function () {
+        var tutup = document.documentElement.classList.toggle('side-tutup');
+        try { localStorage.setItem('sidebar', tutup ? 'tutup' : 'buka'); } catch (e) {}
+    });
+});
+</script>
 @stack('scripts')
 </body>
 </html>

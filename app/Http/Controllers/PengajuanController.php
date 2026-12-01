@@ -102,12 +102,14 @@ class PengajuanController extends Controller
         return redirect()->route('pengajuan.show', $pengajuan)->with('success', $pesan);
     }
 
-    public function destroy(Pengajuan $pengajuan): RedirectResponse
+    public function destroy(Request $request, Pengajuan $pengajuan): RedirectResponse
     {
         Storage::disk('local')->deleteDirectory("pengajuan/{$pengajuan->id}");
         $pengajuan->delete();
+        $pesan = 'Pengajuan "'.$pengajuan->digunakan_untuk.'" dihapus dari aplikasi (sheet & RKA tidak diubah).';
 
-        return redirect()->route('pengajuan.index')->with('success', 'Pengajuan dihapus dari aplikasi (sheet tidak diubah).');
+        // Dihapus dari daftar (mis. Beranda): kembali ke halaman itu; dari halaman detail: ke daftar pengajuan.
+        return ($request->boolean('tetap') ? back() : redirect()->route('pengajuan.index'))->with('success', $pesan);
     }
 
     public function proses(Pengajuan $pengajuan, PengajuanProcessor $processor): RedirectResponse

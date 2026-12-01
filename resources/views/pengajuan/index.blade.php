@@ -21,7 +21,12 @@
 <section class="card flush">
     <div class="card-bar">
         @include('pengajuan._tabs', ['rute' => 'pengajuan.index', 'filter' => $filter, 'extra' => ['q' => $q ?: null]])
-        <span class="small muted">{{ $list->total() }} pengajuan</span>
+        <div class="actions">
+            <span class="small muted">{{ $list->total() }} pengajuan</span>
+            @if($filter === 'siap' && $list->total())
+                <a class="btn primary small" href="{{ route('surat.create') }}">Lanjut ke surat →</a>
+            @endif
+        </div>
     </div>
     @include('pengajuan._table', ['list' => $list])
     @if($list->hasPages())<div class="pager">{{ $list->links('pagination::simple-default') }}</div>@endif
