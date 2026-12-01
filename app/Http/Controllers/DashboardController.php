@@ -2,24 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Pengajuan;
+use App\Services\Beranda\Antrean;
 use App\Services\Pengajuan\SignatureStore;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Throwable;
 
 class DashboardController extends Controller
 {
-    public function index(SignatureStore $ttd): View
+    public function index(Request $request, SignatureStore $ttd, Antrean $antrean): View
     {
+        $filter = Antrean::filter($request->query('status'));
+
         $status = [];
         foreach (array_keys(config('bendahara.penandatangan')) as $key) {
             $status[$key] = is_file($ttd->dir()."/{$key}.png");
         }
 
         return view('dashboard', [
-            'terbaru' => Pengajuan::latest()->limit(8)->get(),
-            'jumlahDraft' => Pengajuan::whereNull('processed_sheet_at')->count(),
+            'terbaru' => $antrean->query($filter)->latest()->limit(10)->get(),
+            'filter' => $filter,
             'ttd' => $status,
         ]);
     }

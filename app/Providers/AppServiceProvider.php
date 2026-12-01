@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Contracts\DocumentReader;
+use App\Services\Beranda\Antrean;
 use App\Services\DocumentReader\PdfFormReader;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,10 +15,14 @@ class AppServiceProvider extends ServiceProvider
         // Form pengajuan PDF dibaca dari teks & garis tabelnya. Nanti bisa diganti
         // implementasi lain (mis. ClaudeDocumentReader) tanpa mengubah controller.
         $this->app->bind(DocumentReader::class, PdfFormReader::class);
+        $this->app->scoped(Antrean::class);
     }
 
     public function boot(): void
     {
-        //
+        // Angka antrean di menu samping, Beranda, dan status di tabel pengajuan.
+        View::composer(['layouts.app', 'dashboard', 'pengajuan._table', 'pengajuan._tabs', 'uang-saku.create'], function ($view) {
+            $view->with('antrean', $this->app->make(Antrean::class));
+        });
     }
 }

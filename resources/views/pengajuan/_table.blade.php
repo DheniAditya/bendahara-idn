@@ -1,36 +1,46 @@
 @if($list->isEmpty())
-    <p class="muted empty">Belum ada pengajuan.</p>
+    <p class="muted empty">Belum ada pengajuan di sini.</p>
 @else
 <div class="table-wrap">
-<table class="table">
+<table class="table meja-table">
     <thead>
     <tr>
-        <th>Tanggal</th>
         <th>Nomor</th>
-        <th>Digunakan untuk</th>
-        <th>Rekening</th>
-        <th class="num">Total</th>
-        <th>Sumber</th>
+        <th>Perihal</th>
+        <th>Kode RKA</th>
+        <th class="num">Nominal</th>
+        <th class="num">Sisa RKA</th>
         <th>Status</th>
     </tr>
     </thead>
     <tbody>
     @foreach($list as $p)
+        @php([$label, $kelas] = $antrean->status($p))
         <tr onclick="location.href='{{ route('pengajuan.show', $p) }}'" class="clickable">
-            <td>{{ $p->tanggal->format('d/m/Y') }}</td>
-            <td class="mono">{{ $p->nomor ?? '—' }}</td>
-            <td>{{ $p->digunakan_untuk }} @if($p->mode === 'uang_saku')<span class="badge">Uang saku</span>@elseif($p->mode === 'dari_pdf')<span class="badge">PDF masuk</span>@endif</td>
-            <td>{{ $p->bank }} a.n {{ $p->rekening_nama }}</td>
-            <td class="num">{{ $p->totalRupiah() }}</td>
-            <td>{{ $p->sumber_dana }}</td>
+            <td class="mono nomor">
+                <a href="{{ route('pengajuan.show', $p) }}">{{ $p->nomor ?? '—' }}</a>
+                <small>{{ $p->tanggal->format('d/m/Y') }}</small>
+            </td>
             <td>
-                @if($p->isProcessed())
-                    <span class="badge ok">Diproses</span>
-                @elseif($p->processed_sheet_at)
-                    <span class="badge warn">RKA belum</span>
+                <strong>{{ $p->digunakan_untuk }}</strong>
+                @if($p->mode === 'uang_saku')<span class="badge">Uang saku</span>@elseif($p->mode === 'dari_pdf')<span class="badge">PDF masuk</span>@endif
+                <div class="sub">{{ $p->bank }} a.n {{ $p->rekening_nama }} · {{ $p->sumber_dana }}</div>
+            </td>
+            <td class="mono kode">
+                @if($p->isNonRka())
+                    <span class="muted">Non RKA</span>
+                @elseif($p->rka_kode)
+                    {{ $p->rka_kode }}
                 @else
-                    <span class="badge">Draft</span>
+                    <span class="muted">belum dipilih</span>
                 @endif
+            </td>
+            <td class="num">{{ $p->totalRupiah() }}</td>
+            <td @class(['num', 'neg' => $p->rka_sisa !== null && $p->rka_sisa < 0, 'pos' => $p->rka_sisa !== null && $p->rka_sisa >= 0, 'muted' => $p->rka_sisa === null])>
+                {{ $p->rka_sisa === null ? '—' : \App\Support\Rupiah::format($p->rka_sisa) }}
+            </td>
+            <td class="status">
+                <span class="badge {{ $kelas }}">{{ $label }}</span>
                 @if($p->rka_status === 'melebihi')<span class="badge err">Melebihi RKA</span>@endif
             </td>
         </tr>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Contracts\DocumentReader;
 use App\Models\Pengajuan;
+use App\Services\Beranda\Antrean;
 use App\Services\Pengajuan\PengajuanPdfService;
 use App\Services\Pengajuan\PengajuanProcessor;
 use App\Support\Rupiah;
@@ -20,10 +21,11 @@ use Throwable;
 
 class PengajuanController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, Antrean $antrean): View
     {
         $q = trim((string) $request->query('q'));
-        $list = Pengajuan::query()
+        $filter = Antrean::filter($request->query('status'));
+        $list = $antrean->query($filter)
             ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w
                 ->where('digunakan_untuk', 'like', "%{$q}%")
                 ->orWhere('nomor', 'like', "%{$q}%")
@@ -32,7 +34,7 @@ class PengajuanController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('pengajuan.index', ['list' => $list, 'q' => $q]);
+        return view('pengajuan.index', ['list' => $list, 'q' => $q, 'filter' => $filter]);
     }
 
     public function create(Request $request): View

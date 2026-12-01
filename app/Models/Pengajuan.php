@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Rupiah;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,6 +39,25 @@ class Pengajuan extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Sheet & RKA sudah ditulis (padanan SQL dari isProcessed()). */
+    public function scopeSelesai(Builder $q): void
+    {
+        $q->whereNotNull('processed_sheet_at')->where(fn ($w) => $w
+            ->where('rka_mode', 'non_rka')
+            ->orWhere('sumber_dana', 'Titipan')
+            ->orWhereNotNull('processed_rka_at'));
+    }
+
+    public function scopeBelumSelesai(Builder $q): void
+    {
+        $q->where(fn ($w) => $w
+            ->whereNull('processed_sheet_at')
+            ->orWhere(fn ($w) => $w
+                ->where('rka_mode', '!=', 'non_rka')
+                ->where('sumber_dana', '!=', 'Titipan')
+                ->whereNull('processed_rka_at')));
     }
 
     public function isNonRka(): bool
