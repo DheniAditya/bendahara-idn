@@ -16,8 +16,6 @@
     </form>
 </div>
 
-@include('_agenda')
-
 <section class="alur" aria-label="Alur kerja">
     <div class="card alur-card">
         <div class="alur-top">

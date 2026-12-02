@@ -82,52 +82,6 @@ return [
         ],
     ],
 
-    // Rutinitas bendahara, tampil sebagai "Agenda hari ini" di Beranda.
-    // `rute` (opsional) = halaman aplikasi yang dibuka dari agenda itu.
-    'rutin' => [
-        'harian' => ['Open chats', 'Cek SPP masuk dan share kwitansinya', 'Rekap nota-nota', 'Kunci kamar', 'Isi jurnal'],
-        // 1 = Senin … 5 = Jumat
-        'pekanan' => [
-            1 => [
-                ['teks' => 'Reminder piket kamar guru dan ceklisnya'],
-                ['teks' => 'Share pendataan porsi ke grup teacher'],
-                ['teks' => 'Proses pengajuan-pengajuan masuk', 'rute' => ['pengajuan.index', ['status' => 'perlu']]],
-                ['teks' => 'LPJ: rekap, tagih dan review', 'rute' => ['pengajuan.index', ['status' => 'lpj']]],
-                ['teks' => 'Tarik uang saku dari rekening yayasan', 'rute' => ['uang-saku.create', []]],
-            ],
-            2 => [
-                ['teks' => 'Rekap pengeluaran ekskul, dokumentasi dan LPJ-nya'],
-                ['teks' => 'Tagih dan kasih uang ekskul berenang'],
-                ['teks' => 'Bagi uang saku'],
-            ],
-            3 => [
-                ['teks' => 'Meeting Rabu'],
-                ['teks' => 'Input data porsi masuk'],
-            ],
-            4 => [
-                ['teks' => 'Proses pengajuan-pengajuan masuk', 'rute' => ['pengajuan.index', ['status' => 'perlu']]],
-                ['teks' => 'LPJ: rekap, tagih dan review', 'rute' => ['pengajuan.index', ['status' => 'lpj']]],
-                ['teks' => 'Tarik uang saku dari rekening yayasan', 'rute' => ['uang-saku.create', []]],
-            ],
-            5 => [
-                ['teks' => 'Meeting Jumat'],
-                ['teks' => 'Print menu makan dan tempel di dapur'],
-                ['teks' => 'Tagih dan kasih uang ekskul-ekskul'],
-                ['teks' => 'Rekap pengeluaran ekskul, dokumentasi dan LPJ-nya'],
-                ['teks' => 'Bagi uang saku'],
-            ],
-        ],
-        // Tanggal yang melebihi jumlah hari bulan itu jatuh di hari terakhir bulan.
-        'bulanan' => [
-            1 => [['teks' => 'Dropping pagu']],
-            10 => [['teks' => 'Share reminder SPP']],
-            20 => [['teks' => 'Reminder SPP, rekap dan tagih one by one'], ['teks' => 'Tagih monthly report IDN Hebat']],
-            25 => [['teks' => 'Prepare file RKA, share ke main manajemen', 'rute' => ['lembar.rka', []]]],
-            28 => [['teks' => 'Reminder & check RKA', 'rute' => ['lembar.rka', []]]],
-            29 => [['teks' => 'Finishing RKA', 'rute' => ['lembar.rka', []]]],
-            30 => [['teks' => 'Reminder SPP']],
-        ],
-    ],
 
     // Form Tunjangan Yayasan (bukan FPA): hanya ditempel tanda tangan Kepala Unit di kolom "Disetujui oleh".
     'tunjangan' => [

@@ -461,24 +461,6 @@ pre.perintah { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; backgr
     .meja-table td.aksi { position: absolute; top: 10px; right: 10px; width: auto; }
 }
 
-/* ------------------------------------------------------------------ agenda rutin di Beranda */
-.agenda { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
-.agenda-utama { padding: 18px 22px; }
-.agenda-utama .card-head { margin-bottom: 8px; }
-.agenda-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 18px; }
-.agenda-list li { display: flex; align-items: center; gap: 8px; min-height: 36px; }
-.agenda-list label { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; font-weight: 600; }
-.agenda-list input { width: 18px; height: 18px; }
-.agenda-list li.beres label span { text-decoration: line-through; color: #94a3b8; }
-.agenda-harian { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
-.agenda-harian span { font-weight: 800; color: #475569; }
-.agenda-segera { padding: 18px 20px; background: #f8fafc; border-left: 1px solid #eef2f7; }
-.agenda-segera h4 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.segera-item { display: flex; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; font-weight: 600; }
-.segera-item .tgl { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 10px; background: #fff; border: 1px solid var(--line); font-size: 10px; text-transform: uppercase; color: var(--muted); line-height: 1.1; }
-.segera-item .tgl strong { font-size: 16px; color: var(--navy); }
-@media (max-width: 900px) { .agenda { grid-template-columns: 1fr; } .agenda-segera { border-left: 0; border-top: 1px solid #eef2f7; } .agenda-list { grid-template-columns: 1fr; } }
-
 /* ------------------------------------------------------------------ ringkasan RKA */
 .rka-ringkas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .stat-mini { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; }
