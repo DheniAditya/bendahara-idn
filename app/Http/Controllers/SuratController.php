@@ -28,6 +28,18 @@ class SuratController extends Controller
 
     public function create(Request $request): View
     {
+        // Dua cara: ambil pengajuan dari website (daftar sheet) atau unggah semua form dari komputer.
+        $sumber = in_array($request->query('sumber'), ['website', 'komputer'], true) ? $request->query('sumber') : null;
+        if ($sumber !== 'website') {
+            return view('surat.create', [
+                'sumber' => $sumber,
+                'baris' => [],
+                'error' => null,
+                'tanggal' => Carbon::today(),
+                'hijriah' => Hijriah::format(Carbon::today()),
+            ]);
+        }
+
         // ?pilih=FPA/... (dari tombol "Lanjut ke surat" di baris pengajuan): hanya nomor itu yang dicentang.
         $hanya = array_filter((array) $request->query('pilih', []), 'is_string');
 
@@ -56,6 +68,7 @@ class SuratController extends Controller
         unset($b);
 
         return view('surat.create', [
+            'sumber' => 'website',
             'baris' => array_reverse($baris), // terbaru di atas
             'error' => $error,
             'tanggal' => Carbon::today(),
@@ -65,26 +78,43 @@ class SuratController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $dariKomputer = $request->input('sumber') === 'komputer';
         $data = $request->validate([
+            'sumber' => ['nullable', Rule::in(['website', 'komputer'])],
             'tanggal' => ['required', 'date'],
             'tanggal_hijriah' => ['nullable', 'string', 'max:60'],
-            'pilih' => ['required', 'array', 'min:1'],
+            'pilih' => [$dariKomputer ? 'nullable' : 'required', 'array'],
             'pilih.*' => ['string'],
             'pemohon' => ['nullable', 'array'],
-            'forms' => ['nullable', 'array'],
+            'forms' => [$dariKomputer ? 'required' : 'nullable', 'array'],
             'forms.*' => ['file', 'mimes:pdf', 'max:20480'],
-        ], ['pilih.required' => 'Pilih minimal satu pengajuan.']);
-
-        // Urutan lampiran: urutan nomor (naik), sama seperti di sheet.
-        $nomor = array_values(array_unique($data['pilih']));
-        sort($nomor, SORT_NATURAL);
-        $pilihan = array_map(fn ($n) => ['nomor' => $n, 'pemohon' => $data['pemohon'][md5($n)] ?? null], $nomor);
+        ], [
+            'pilih.required' => 'Pilih minimal satu pengajuan.',
+            'forms.required' => 'Pilih file form pengajuan (PDF) dari komputer.',
+            'forms.*.mimes' => 'Semua file harus PDF.',
+        ]);
 
         $unggahan = [];
         foreach ($request->file('forms', []) as $f) {
             $rel = $f->storeAs('surat/unggahan/'.now()->format('Ymd-His'), preg_replace('/[^A-Za-z0-9._ -]+/', '_', $f->getClientOriginalName()), 'local');
             $unggahan[] = ['path' => Storage::disk('local')->path($rel), 'name' => $f->getClientOriginalName()];
         }
+
+        if ($dariKomputer) {
+            // Pengajuan = semua form yang diunggah, dicocokkan dari "Nomor : FPA/SLO/…" di form atau nama file.
+            $tidakCocok = [];
+            $nomor = array_keys($this->service->cocokkanUnggahan($unggahan, $tidakCocok));
+            if (! $nomor) {
+                return back()->withInput()->with('error', 'Tidak ada form yang bisa dicocokkan dengan nomor pengajuan. '
+                    .'Pastikan form sudah bernomor ("Nomor : FPA/SLO/…") atau nomornya ada di nama file.');
+            }
+        } else {
+            $nomor = array_values(array_unique($data['pilih']));
+        }
+
+        // Urutan lampiran: urutan nomor (naik), sama seperti di sheet.
+        sort($nomor, SORT_NATURAL);
+        $pilihan = array_map(fn ($n) => ['nomor' => $n, 'pemohon' => $data['pemohon'][md5($n)] ?? null], $nomor);
 
         try {
             [$surat, $catatan] = $this->service->buat($pilihan, Carbon::parse($data['tanggal']), $data['tanggal_hijriah'] ?? null,

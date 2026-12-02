@@ -227,7 +227,7 @@ class SuratService
      *
      * @return array<string, array{path:string, name:string}>
      */
-    private function cocokkanUnggahan(array $unggahan, array &$catatan): array
+    public function cocokkanUnggahan(array $unggahan, array &$catatan): array
     {
         $hasil = [];
         foreach ($unggahan as $f) {
