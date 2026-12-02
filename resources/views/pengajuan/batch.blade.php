@@ -31,7 +31,7 @@
             @php($h = $hasil[$p->id] ?? null)
             <input type="hidden" name="id[]" value="{{ $p->id }}">
             <article @class(['batch-baris', 'berhasil' => $h && $h['ok'] && $p->isProcessed(), 'gagal' => $h && ! $h['ok']])
-                     data-batch data-perihal="{{ $p->digunakan_untuk }}" data-tanggal="{{ $p->tanggal->format('Y-m-d') }}" data-total="{{ $p->total }}">
+                     data-saran-baris data-cari="{{ $p->mode === 'tunjangan' ? \App\Http\Controllers\TunjanganController::cariRka($p->meta['tunjangan']['jenis'] ?? '') : $p->digunakan_untuk }}" data-tanggal="{{ $p->tanggal->format('Y-m-d') }}" data-total="{{ $p->total }}">
                 <div class="batch-info">
                     <label class="cek">
                         <input type="checkbox" name="proses[{{ $p->id }}]" value="1" data-pilih @checked(! $p->isProcessed()) @disabled($p->isProcessed())>
@@ -45,7 +45,7 @@
                     </div>
                     <div class="batch-nominal">
                         <strong>{{ $p->totalRupiah() }}</strong>
-                        <a class="small" href="{{ route('pengajuan.edit', $p) }}" target="_blank">Ubah ↗</a>
+                        <a class="small" href="{{ $p->mode === 'tunjangan' ? route('tunjangan.edit', $p) : route('pengajuan.edit', $p) }}" target="_blank">Ubah ↗</a>
                     </div>
                 </div>
                 <div class="batch-rka">
@@ -79,45 +79,13 @@
 @endsection
 
 @push('scripts')
+<meta name="rka-search" content="{{ route('rka.search') }}">
+<script src="{{ asset('js/saran-rka.js') }}?v=1"></script>
 <script>
 (function () {
-    var url = @json(route('rka.search'));
     var semua = document.getElementById('pilih-semua');
     var pilih = document.querySelectorAll('[data-pilih]:not(:disabled)');
     if (semua) semua.addEventListener('change', function () { pilih.forEach(function (c) { c.checked = semua.checked; }); });
-    var rp = function (n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); };
-
-    document.querySelectorAll('[data-batch]').forEach(function (row) {
-        var box = row.querySelector('[data-saran]'), kode = row.querySelector('[data-kode]'), mode = row.querySelector('[data-mode]');
-        if (!box) return;
-        var aturMode = function () { var non = mode.value === 'non_rka'; kode.disabled = non; box.hidden = non; };
-        mode.addEventListener('change', aturMode); aturMode();
-        var q = row.dataset.perihal;
-        if (!q) { box.innerHTML = ''; return; }
-        fetch(url + '?q=' + encodeURIComponent(q) + '&tanggal=' + row.dataset.tanggal, { headers: { 'Accept': 'application/json' } })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                var hasil = (d.results || []).slice(0, 3);
-                box.innerHTML = '';
-                if (!hasil.length) { box.innerHTML = '<span class="muted small">Tidak ada saran; ketik kode manual.</span>'; return; }
-                hasil.forEach(function (r) {
-                    var sisa = r.pagu - r.terpakai, kurang = sisa < Number(row.dataset.total);
-                    var b = document.createElement('button');
-                    b.type = 'button'; b.className = 'chip' + (kurang ? ' kurang' : '');
-                    b.textContent = r.kode.replace(/^RKA\/IDN-SLO\/\d+\//, '') + ' · ' + r.nama + ' · sisa ' + rp(sisa) + ' (' + r.tab + ')';
-                    b.title = r.kode;
-                    b.addEventListener('click', function () {
-                        kode.value = r.kode;
-                        box.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('dipilih'); });
-                        b.classList.add('dipilih');
-                    });
-                    if (kode.value && kode.value.toUpperCase() === r.kode.toUpperCase()) b.classList.add('dipilih');
-                    box.appendChild(b);
-                });
-            })
-            .catch(function () { box.innerHTML = '<span class="muted small">Saran RKA tidak tersedia; ketik kode manual.</span>'; });
-    });
-
     var form = document.querySelector('.batch-form');
     if (form) form.addEventListener('submit', function () {
         var t = document.getElementById('tombol-proses');

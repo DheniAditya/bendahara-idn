@@ -81,8 +81,11 @@ class PengajuanController extends Controller
         return view('pengajuan.show', ['p' => $pengajuan, 'plan' => $plan, 'planError' => $planError]);
     }
 
-    public function edit(Pengajuan $pengajuan): View
+    public function edit(Pengajuan $pengajuan): View|RedirectResponse
     {
+        if ($pengajuan->mode === 'tunjangan') {
+            return redirect()->route('tunjangan.edit', $pengajuan);
+        }
         $items = $pengajuan->items->map(fn ($i) => [
             'jenis' => $i->jenis, 'spesifikasi' => $i->spesifikasi, 'volume' => $i->volume,
             'satuan' => $i->satuan, 'harga' => $i->harga,
@@ -237,6 +240,22 @@ class PengajuanController extends Controller
             'sumber_pdf.*.mimes' => 'Semua file harus PDF.',
         ]);
         $files = $request->file('sumber_pdf');
+
+        // Form Tunjangan Yayasan bukan FPA: arahkan ke menu Pengajuan Tunjangan.
+        $tunjangan = [];
+        foreach ($files as $f) {
+            try {
+                if (\App\Services\Tunjangan\TunjanganForm::fromFile($f->getRealPath())->adalahTunjangan()) {
+                    $tunjangan[] = $f->getClientOriginalName();
+                }
+            } catch (Throwable) {
+                // bukan masalah di sini; pembacaan FPA di bawah yang akan melapor
+            }
+        }
+        if ($tunjangan) {
+            return back()->with('error', 'File berikut adalah Form Tunjangan, bukan Form Pengajuan Dana: '.implode(', ', $tunjangan)
+                .'. Unggah lewat menu Pengajuan Tunjangan.');
+        }
 
         if (count($files) === 1) {
             [$p, $catatan] = $this->bacaPdf($files[0], $request->user()->id, $reader);
@@ -427,7 +446,7 @@ class PengajuanController extends Controller
         $request->merge(['items' => $items]);
 
         $data = $request->validate([
-            'mode' => ['required', Rule::in(['baru', 'dari_pdf', 'uang_saku'])],
+            'mode' => ['required', Rule::in(['baru', 'dari_pdf', 'uang_saku', 'reimburse'])],
             'tanggal' => ['required', 'date'],
             'diperlukan_tanggal' => ['required', 'date'],
             'permintaan_dari' => ['required', 'string', 'max:100'],

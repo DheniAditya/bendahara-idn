@@ -40,20 +40,42 @@ class PdfAttachments
         return $warnings;
     }
 
-    /** Salin semua halaman PDF apa adanya; mengembalikan jumlah halaman. */
+    /**
+     * Salin semua halaman PDF apa adanya; mengembalikan jumlah halaman.
+     * PDF 1.5+ (xref terkompresi) dinormalkan dulu supaya bisa dibuka parser gratis FPDI,
+     * dan anotasi teks (FreeText) ditulis ulang karena FPDI tidak menyalin anotasi.
+     */
     public static function importAll(Fpdi $pdf, string $path, ?callable $onPage = null): int
     {
-        $n = $pdf->setSourceFile($path);
+        $annots = PdfAnnotations::freeText($path);
+        $n = $pdf->setSourceFile(self::bisaDiimpor($path));
         for ($i = 1; $i <= $n; $i++) {
             $tpl = $pdf->importPage($i);
             $size = $pdf->getTemplateSize($tpl);
             $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
             $pdf->useTemplate($tpl, 0, 0, $size['width'], $size['height']);
+            if (! empty($annots[$i])) {
+                PdfAnnotations::gambar($pdf, $annots[$i], $size['height']);
+            }
             if ($onPage) {
                 $onPage($i, $size['width'], $size['height']);
             }
         }
 
         return $n;
+    }
+
+    /** Path PDF yang bisa dibuka FPDI (salinan ber-xref klasik bila perlu). */
+    public static function bisaDiimpor(string $path): string
+    {
+        if (! PdfNormalizer::perlu($path)) {
+            return $path;
+        }
+        $tmp = sys_get_temp_dir().DIRECTORY_SEPARATOR.'bendahara-normal-'.md5_file($path).'.pdf';
+        if (! is_file($tmp)) {
+            PdfNormalizer::normalkan($path, $tmp);
+        }
+
+        return $tmp;
     }
 }

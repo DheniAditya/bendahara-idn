@@ -47,6 +47,14 @@
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
             <span>Pengajuan Uang Saku</span>
         </a>
+        <a href="{{ route('tunjangan.create') }}" @class(['active' => request()->routeIs('tunjangan.*')])>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 6c-2.3 4.6-9.3 9-9.3 9z"/></svg>
+            <span>Pengajuan Tunjangan</span>
+        </a>
+        <a href="{{ route('reimburse.create') }}" @class(['active' => request()->routeIs('reimburse.*')])>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18l-3-2-2 2-3-2-3 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            <span>Pengajuan Reimburse</span>
+        </a>
         <p class="nav-label">Data</p>
         <a href="{{ route('lembar.nomor') }}" @class(['active' => request()->routeIs('lembar.nomor')])>
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>

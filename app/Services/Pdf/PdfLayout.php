@@ -63,13 +63,45 @@ class PdfLayout
 
     // ------------------------------------------------------------------ teks
 
-    private function readText(Page $page): void
+    /**
+     * Form XObject (konten yang dibungkus "q cm /X Do Q", umum pada PDF hasil cetak ulang)
+     * dibaca rekursif dengan matriksnya sendiri.
+     */
+    private function formXObject(Page $src, string $nama): ?\Smalot\PdfParser\XObject\Form
+    {
+        $x = $src->getXObject(ltrim(trim($nama), '/'));
+
+        return $x instanceof \Smalot\PdfParser\XObject\Form ? $x : null;
+    }
+
+    /** Bungkus isi Form XObject sebagai Page agar perintah & teksnya bisa didekode (font dari Resources form). */
+    private static function halamanDariForm(\Smalot\PdfParser\XObject\Form $f, Page $induk): Page
+    {
+        $doc = $f->getDocument();
+        $isi = new \Smalot\PdfParser\PDFObject($doc, new \Smalot\PdfParser\Header([], $doc), $f->getContent(), $f->getConfig());
+        $res = $f->has('Resources') ? $f->get('Resources') : $induk->get('Resources');
+
+        return new Page($doc, new \Smalot\PdfParser\Header(['Contents' => $isi, 'Resources' => $res], $doc), null, $f->getConfig());
+    }
+
+    private static function formMatrix(\Smalot\PdfParser\XObject\Form $f): array
+    {
+        $m = $f->get('Matrix');
+        $v = $m ? $m->getContent() : null;
+        if (is_array($v) && count($v) === 6) {
+            return array_map(fn ($n) => (float) (is_object($n) ? $n->getContent() : $n), array_values($v));
+        }
+
+        return [1, 0, 0, 1, 0, 0];
+    }
+
+    private function readText(Page $page, array $ctm0 = [1, 0, 0, 1, 0, 0], int $depth = 0): void
     {
         $cmds = $page->getDataCommands();
         $texts = $page->getTextArray();
         $ti = 0;
 
-        $ctm = [1, 0, 0, 1, 0, 0];
+        $ctm = $ctm0;
         $stack = [];
         $tm = $tlm = [1, 0, 0, 1, 0, 0];
         $tl = 0.0;
@@ -151,14 +183,44 @@ class PdfLayout
             }
         }
         $flush();
+
+        // getDataCommands() membuang operator Do, jadi Form XObject dicari di perintah mentah.
+        if ($depth >= 4 || ! $page->getXObjects()) {
+            return;
+        }
+        $ctm = $ctm0;
+        $stack = [];
+        foreach ($page->extractDecodedRawData() as $c) {
+            $arg = is_string($c['c'] ?? null) ? trim($c['c']) : '';
+            switch ($c['o']) {
+                case 'q':
+                    $stack[] = $ctm;
+                    break;
+                case 'Q':
+                    $ctm = array_pop($stack) ?? $ctm0;
+                    break;
+                case 'cm':
+                    $ctm = self::mul(self::nums($arg, 6), $ctm);
+                    break;
+                case 'Do':
+                    if ($form = $this->formXObject($page, $arg)) {
+                        $this->readText(self::halamanDariForm($form, $page), self::mul(self::formMatrix($form), $ctm), $depth + 1);
+                    }
+                    break;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ garis, kotak, gambar
 
-    private function readGraphics(Page $page): void
+    private function readGraphics(Page $page, array $ctm0 = [1, 0, 0, 1, 0, 0], int $depth = 0): void
     {
-        $content = $page->get('Contents');
-        $v = $content ? $content->getContent() : '';
+        if ($page instanceof \Smalot\PdfParser\XObject\Form) {
+            $v = $page->getContent();
+        } else {
+            $content = $page->get('Contents');
+            $v = $content ? $content->getContent() : '';
+        }
         if (is_array($v)) {
             $s = '';
             foreach ($v as $part) {
@@ -171,9 +233,10 @@ class PdfLayout
         $v = preg_replace('/\((?:\\\\.|[^\\\\)])*\)|<[0-9A-Fa-f\s]*>|\[[^\]]*\]|BI.*?EI/s', ' ', $v);
 
         preg_match_all('/-?\d*\.\d+|-?\d+|\/[^\s\/\[\]()<>{}%]+|[A-Za-z\'"*]+\*?/', $v, $m);
-        $ctm = [1, 0, 0, 1, 0, 0];
+        $ctm = $ctm0;
         $stack = [];
         $ops = [];
+        $nama = null;
         $path = []; // segmen & kotak menunggu operator gambar
         $cur = null;
         $fill = [0, 0, 0];
@@ -186,6 +249,7 @@ class PdfLayout
             }
             if ($tok[0] === '/') {
                 $ops = [];
+                $nama = $tok;
                 continue;
             }
             switch ($tok) {
@@ -256,6 +320,10 @@ class PdfLayout
                     }
                     break;
                 case 'Do':
+                    if ($nama !== null && $depth < 4 && ($form = $this->formXObject($page, $nama))) {
+                        $this->readGraphics($form, self::mul(self::formMatrix($form), $ctm), $depth + 1);
+                        break;
+                    }
                     $a = self::pt([0, 0], $ctm);
                     $b = self::pt([1, 1], $ctm);
                     $this->images[] = ['x' => min($a[0], $b[0]), 'y' => min($a[1], $b[1]),

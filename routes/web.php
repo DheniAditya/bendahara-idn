@@ -5,6 +5,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LembarController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PengaturanController;
+use App\Http\Controllers\ReimburseController;
+use App\Http\Controllers\TunjanganController;
 use App\Http\Controllers\RkaController;
 use App\Http\Controllers\SuratController;
 use App\Http\Controllers\UangSakuController;
@@ -30,6 +32,13 @@ Route::middleware('auth')->group(function () {
     Route::put('/pengaturan/rekening/{rekening}', [PengaturanController::class, 'rekeningSimpan'])->name('pengaturan.rekening.update');
     Route::delete('/pengaturan/rekening/{rekening}', [PengaturanController::class, 'rekeningHapus'])->name('pengaturan.rekening.destroy');
     Route::delete('/pengaturan/tanda-tangan/{key}', [PengaturanController::class, 'hapus'])->name('pengaturan.ttd.hapus');
+
+    Route::get('/tunjangan/baru', [TunjanganController::class, 'create'])->name('tunjangan.create');
+    Route::post('/tunjangan', [TunjanganController::class, 'store'])->name('tunjangan.store');
+    Route::get('/tunjangan/{pengajuan}/ubah', [TunjanganController::class, 'edit'])->name('tunjangan.edit');
+    Route::put('/tunjangan/{pengajuan}', [TunjanganController::class, 'update'])->name('tunjangan.update');
+    Route::get('/reimburse/baru', [ReimburseController::class, 'create'])->name('reimburse.create');
+    Route::post('/reimburse', [ReimburseController::class, 'store'])->name('reimburse.store');
 
     Route::get('/pengajuan/sekaligus', [PengajuanController::class, 'batch'])->name('pengajuan.batch');
     Route::post('/pengajuan/sekaligus', [PengajuanController::class, 'batchProses'])->name('pengajuan.batch.proses');

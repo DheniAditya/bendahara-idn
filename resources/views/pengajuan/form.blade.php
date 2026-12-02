@@ -14,9 +14,11 @@
 @section('content')
 <div class="page-head">
     <div>
-        <h1>{{ $p->exists ? 'Ubah pengajuan' : ($mode === 'dari_pdf' ? 'Proses form PDF masuk' : 'Buat pengajuan baru') }}</h1>
+        <h1>{{ $mode === 'reimburse' ? ($p->exists ? 'Ubah pengajuan reimburse' : 'Pengajuan reimburse') : ($p->exists ? 'Ubah pengajuan' : ($mode === 'dari_pdf' ? 'Proses form PDF masuk' : 'Buat pengajuan baru')) }}</h1>
         <p class="muted">
-            @if($mode === 'dari_pdf')
+            @if($mode === 'reimburse')
+                Form FPA dibuat dari nol dengan kuitansi / nota / LPJ digabung di belakangnya. Pastikan jumlah rincian sama dengan total lampiran.
+            @elseif($mode === 'dari_pdf')
                 Data dibaca dari form pengaju. Pilih kode RKA, lalu simpan. Saat diproses, nomor, angka RKA, status, dan tanda tangan diisi langsung di atas form asli.
             @else
                 Isi data pengajuan. Nomor FPA dan data RKA diisi otomatis saat diproses.

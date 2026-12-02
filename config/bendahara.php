@@ -128,4 +128,22 @@ return [
             30 => [['teks' => 'Reminder SPP']],
         ],
     ],
+
+    // Form Tunjangan Yayasan (bukan FPA): hanya ditempel tanda tangan Kepala Unit di kolom "Disetujui oleh".
+    'tunjangan' => [
+        'nama_kepala_unit' => 'Salim Hartono, S.Kom', // pengganti titik-titik di bawah tanda tangan
+        'sumber_dana' => 'SPP',
+        'jenis' => ['Kesehatan Rawat Jalan', 'Kesehatan Rawat Inap', 'Pernikahan', 'Kelahiran', 'Kematian'],
+        // Nama kegiatan RKA yang dicari untuk saran kode, per jenis.
+        'rka' => [
+            'Kesehatan Rawat Jalan' => 'Tunjangan Kesehatan Rawat Jalan',
+            'Kesehatan Rawat Inap' => 'Tunjangan Kesehatan Rawat Inap',
+            'default' => 'Tunjangan Lainnya',
+        ],
+    ],
+
+    // Pengajuan reimburse dari kuitansi / nota / LPJ.
+    'reimburse' => [
+        'permintaan_dari' => 'SMP SMK',
+    ],
 ];

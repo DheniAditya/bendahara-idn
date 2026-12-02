@@ -3,6 +3,7 @@
 namespace App\Services\Pengajuan;
 
 use App\Models\Pengajuan;
+use App\Services\Tunjangan\TunjanganOverlay;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -19,7 +20,12 @@ class PengajuanPdfService
         $p->loadMissing('items');
         $catatan = [];
         $rel = null;
-        if ($p->mode === 'dari_pdf' && $p->sumber_pdf_path) {
+        if ($p->mode === 'tunjangan') {
+            // Form tunjangan tidak dibuat ulang: hanya ditempel tanda tangan Kepala Unit.
+            $overlay = app(TunjanganOverlay::class);
+            $rel = $overlay->generate($p);
+            $catatan = $overlay->warnings;
+        } elseif ($p->mode === 'dari_pdf' && $p->sumber_pdf_path) {
             $overlay = app(FormPengajuanOverlay::class);
             try {
                 $rel = $overlay->generate($p);

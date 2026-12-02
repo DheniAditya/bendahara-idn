@@ -24,7 +24,12 @@
             </td>
             <td>
                 <strong>{{ $p->digunakan_untuk }}</strong>
-                @if($p->mode === 'uang_saku')<span class="badge">Uang saku</span>@elseif($p->mode === 'dari_pdf')<span class="badge">PDF masuk</span>@endif
+                @switch($p->mode)
+                    @case('uang_saku')<span class="badge">Uang saku</span>@break
+                    @case('dari_pdf')<span class="badge">PDF masuk</span>@break
+                    @case('tunjangan')<span class="badge info">Tunjangan</span>@break
+                    @case('reimburse')<span class="badge info">Reimburse</span>@break
+                @endswitch
                 <div class="sub">{{ $p->bank }} a.n {{ $p->rekening_nama }} · {{ $p->sumber_dana }}</div>
             </td>
             <td class="mono kode">

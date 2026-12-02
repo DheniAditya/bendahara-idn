@@ -1,0 +1,45 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Http\Controllers\ReimburseController;
+use App\Services\Reimburse\NotaReader;
+use App\Services\Tunjangan\TunjanganForm;
+use PHPUnit\Framework\TestCase;
+
+class TunjanganReimburseTest extends TestCase
+{
+    public function test_nama_tanpa_gelar(): void
+    {
+        $this->assertSame('Anta Alaka', TunjanganForm::tanpaGelar('Anta Alaka, S.Pd., M.Pd.'));
+        $this->assertSame('Abdul Rohim Al Aqil', TunjanganForm::tanpaGelar('Abdul Rohim Al Aqil, S.Ag.'));
+        $this->assertSame('Lalu Elyas', TunjanganForm::tanpaGelar('LALU ELYAS'));
+        $this->assertSame('Fernando Yudha', TunjanganForm::tanpaGelar('dr. Fernando Yudha'));
+        $this->assertSame('Hariyanto', TunjanganForm::tanpaGelar(' ( Hariyanto ) '));
+    }
+
+    public function test_perihal_dan_rupiah_tunjangan(): void
+    {
+        $this->assertSame('Tunjangan Pernikahan a.n Muhammad Farhan Mubarak', TunjanganForm::perihal('Pernikahan', 'Muhammad Farhan Mubarak'));
+        $this->assertSame(1750000, TunjanganForm::rupiah('Rp. 1.750.000'));
+        $this->assertSame(1000000, TunjanganForm::rupiah('Rp1.000.000'));
+        $this->assertSame(112000, TunjanganForm::rupiah('RP 112.000'));
+        $this->assertSame(170000, TunjanganForm::rupiah('IDR 170,000.00'));
+        $this->assertSame(0, TunjanganForm::rupiah('RP'));
+    }
+
+    public function test_angka_nota(): void
+    {
+        $this->assertSame(1250000, NotaReader::angka('1.250.000'));
+        $this->assertSame(1250000, NotaReader::angka('1,250,000.00'));
+        $this->assertSame(170000, NotaReader::angka('170.000,00'));
+        $this->assertSame(15000, NotaReader::angka('15.000'));
+    }
+
+    public function test_perihal_reimburse(): void
+    {
+        $this->assertSame('Reimburse Pembelian Vitamin C', ReimburseController::perihal('pembelian vitamin c'));
+        $this->assertSame('Reimburse Pengurusan Perizinan Sekolah', ReimburseController::perihal('Reimburse Pengurusan Perizinan Sekolah'));
+        $this->assertSame('Reimburse Service Laptop', ReimburseController::perihal('  Service   Laptop '));
+    }
+}

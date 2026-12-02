@@ -110,6 +110,10 @@ class Pengajuan extends Model
 
     public function namaFile(): string
     {
+        // Form tunjangan disimpan dengan nama file aslinya.
+        if ($this->mode === 'tunjangan' && ! empty($this->meta['nama_asli'])) {
+            return preg_replace('/[\\\\\/:*?"<>|]+/', '-', $this->meta['nama_asli']);
+        }
         $judul = preg_replace('/[\\\\\/:*?"<>|]+/', '-', $this->digunakan_untuk);
 
         return 'Form Pengajuan Solo - '.trim($judul).'.pdf';
@@ -117,6 +121,10 @@ class Pengajuan extends Model
 
     public function judulPdf(): string
     {
+        if ($this->mode === 'tunjangan' && ! empty($this->meta['nama_asli'])) {
+            return preg_replace('/\.pdf$/i', '', $this->meta['nama_asli']);
+        }
+
         return 'Form Pengajuan Solo - '.trim($this->digunakan_untuk);
     }
 

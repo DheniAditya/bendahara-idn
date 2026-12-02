@@ -518,3 +518,19 @@ pre.perintah { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; backgr
 .chip.kurang { color: #be123c; }
 .card-bar label.cek { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
 @media (max-width: 900px) { .batch-baris { grid-template-columns: 1fr; } }
+
+/* ------------------------------------------------------------------ tunjangan & reimburse */
+.plain-list { margin: 6px 0 0; padding-left: 18px; }
+.plain-list li { margin: 3px 0; }
+.ringkas-baca { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
+.ringkas-baca dt { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ringkas-baca dd { margin: 2px 0 0; font-weight: 600; }
+.rka-baris { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px; }
+.rka-baris select, .rka-baris input { min-height: 46px; }
+[data-saran-baris] .saran { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.awalan { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.awalan > span { display: grid; place-items: center; padding: 0 12px; background: #f1f5f9; font-weight: 700; color: #334155; border-right: 1px solid var(--line); }
+.awalan input { border: 0 !important; border-radius: 0; flex: 1; box-shadow: none !important; }
+.awalan:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(11, 107, 211, .15); }
+label.cek { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+@media (max-width: 800px) { .ringkas-baca { grid-template-columns: 1fr 1fr; } }
