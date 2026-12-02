@@ -171,7 +171,7 @@ class SuratService
         $surat = Surat::create([
             'user_id' => $userId,
             'tanggal' => $tanggal,
-            'tanggal_hijriah' => trim((string) $hijriah) ?: Hijriah::format($tanggal),
+            'tanggal_hijriah' => trim((string) $hijriah) ?: \App\Support\HijriahOnline::format($tanggal),
             'items' => $items,
             'total_spp' => $total('SPP'),
             'total_daftar_ulang' => $total('Daftar Ulang'),

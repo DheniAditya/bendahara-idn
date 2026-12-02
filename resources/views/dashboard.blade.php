@@ -7,7 +7,7 @@
 <div class="page-head">
     <div>
         <h1>Pekerjaan hari ini</h1>
-        <p class="muted">{{ \App\Support\TanggalIndonesia::denganHari(now()) }} · {{ \App\Support\Hijriah::format(now()) }}</p>
+        <p class="muted">{{ \App\Support\TanggalIndonesia::denganHari(now()) }} · {{ \App\Support\HijriahOnline::format(now()) }}</p>
     </div>
     <form method="get" action="{{ route('pengajuan.index') }}" class="search-box" role="search">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>

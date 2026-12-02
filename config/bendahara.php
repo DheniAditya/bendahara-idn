@@ -25,6 +25,9 @@ return [
     // Tanggal Hijriah mengikuti acuan ini (Kemenag bisa berbeda ±1 hari dari kalender lain).
     // Perbarui bila tanggal Hijriah di surat meleset; bisa juga diedit langsung di form surat.
     'hijriah' => [
+        // Diambil dari internet (kalender Hijriah Indonesia); kosongkan untuk selalu memakai perhitungan lokal.
+        'online_url' => env('HIJRIAH_ONLINE_URL', 'https://api.myquran.com/v2/cal/hijr/{tanggal}'),
+        // Cadangan bila internet tidak tersedia: perhitungan lokal yang dikalibrasi ke tanggal acuan ini.
         'acuan' => ['masehi' => env('HIJRIAH_ACUAN_MASEHI', '2026-11-12'), 'hijriah' => [1, 6, 1448]], // 1 Jumadil Akhir 1448 H
     ],
 

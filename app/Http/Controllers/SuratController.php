@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Pengajuan;
 use App\Models\Surat;
 use App\Services\Surat\SuratService;
-use App\Support\Hijriah;
+use App\Support\HijriahOnline;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -36,7 +36,7 @@ class SuratController extends Controller
                 'baris' => [],
                 'error' => null,
                 'tanggal' => Carbon::today(),
-                'hijriah' => Hijriah::format(Carbon::today()),
+                'hijriah' => HijriahOnline::ambil(Carbon::today()),
             ]);
         }
 
@@ -72,7 +72,7 @@ class SuratController extends Controller
             'baris' => array_reverse($baris), // terbaru di atas
             'error' => $error,
             'tanggal' => Carbon::today(),
-            'hijriah' => Hijriah::format(Carbon::today()),
+            'hijriah' => HijriahOnline::ambil(Carbon::today()),
         ]);
     }
 

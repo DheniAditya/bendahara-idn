@@ -49,13 +49,15 @@
                 <label class="field"><span>Tanggal (Masehi)</span>
                     <input type="date" name="tanggal" value="{{ old('tanggal', $tanggal->format('Y-m-d')) }}" required></label>
                 <label class="field"><span>Tanggal Hijriah <small class="muted">(kosongkan = otomatis)</small></span>
-                    <input name="tanggal_hijriah" value="{{ old('tanggal_hijriah') }}" placeholder="{{ $hijriah }}"></label>
+                    <input name="tanggal_hijriah" value="{{ old('tanggal_hijriah') }}" placeholder="{{ $hijriah['teks'] }}"></label>
                 @if($sumber === 'website')
                 <div class="field"><span>Dipilih</span>
                     <div class="total-pilih"><strong id="jumlah-pilih">0</strong> pengajuan · <strong id="total-pilih">Rp0</strong></div></div>
                 @endif
             </div>
-            <p class="hint">Hijriah otomatis untuk hari ini: <strong>{{ $hijriah }}</strong>. Isi manual bila berbeda dengan ketetapan Kemenag.</p>
+            <p class="hint">Hijriah otomatis untuk hari ini: <strong>{{ $hijriah['teks'] }}</strong>
+                @if($hijriah['online']) (dari {{ $hijriah['sumber'] }}). @else (perhitungan lokal, karena internet tidak tersedia). @endif
+                Bila tanggal surat bukan hari ini, Hijriah-nya diambil otomatis saat surat dibuat. Isi manual bila berbeda dengan ketetapan Kemenag.</p>
         </section>
 
         @if($sumber === 'website')
