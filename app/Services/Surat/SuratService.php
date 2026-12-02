@@ -103,7 +103,7 @@ class SuratService
         foreach ($this->barisSheet(5000) as $b) {
             $sheet[$b['nomor']] = $b;
         }
-        $formUnggahan = $this->cocokkanUnggahan($unggahan, $catatan);
+        $formUnggahan = $this->cocokkanUnggahan($unggahan, $catatan, array_values($sheet));
         $folder = config('bendahara.drive.folder_form_publik');
         $kecuali = config('bendahara.surat.sumber_dikecualikan', []);
 
@@ -222,37 +222,156 @@ class SuratService
     }
 
     /**
-     * Cocokkan PDF unggahan dengan nomor pengajuan: dari tulisan "Nomor :" di form,
-     * atau 4 digit nomor di nama file.
+     * Cocokkan PDF unggahan dengan baris sheet Nomor Pengajuan, berurutan:
+     * 1. tulisan "Nomor : FPA/SLO/…" di form;
+     * 2. nomor di nama file ("FPA-SLO-2026-0673 …" atau "… 0673.pdf");
+     * 3. file yang pernah diunggah di aplikasi (nama file asli / nama file hasil);
+     * 4. Form Tunjangan (tanpa nomor): nomor rekening + nominal / nama pemohon;
+     * 5. perihal di nama file ("Form Pengajuan Solo - <perihal>.pdf");
+     * 6. perihal yang tertulis di dalam PDF.
+     * Bila beberapa baris cocok, dipilih yang belum masuk surat dan paling baru.
      *
+     * @param  array<int, array>|null  $sheet  baris dari barisSheet(); null = dibaca sendiri
      * @return array<string, array{path:string, name:string}>
      */
-    public function cocokkanUnggahan(array $unggahan, array &$catatan): array
+    public function cocokkanUnggahan(array $unggahan, array &$catatan, ?array $sheet = null): array
     {
+        $sheet ??= $this->barisSheet(5000);
+        $perNomor = [];
+        foreach ($sheet as $b) {
+            $perNomor[$b['nomor']] = $b;
+        }
+        $terpakai = Surat::nomorTerpakai();
+        $prefix = config('bendahara.sheets.nomor_pengajuan.prefix_default');
         $hasil = [];
+
         foreach ($unggahan as $f) {
             $nomor = null;
+            $cara = null;
+            $ada = fn (?string $n) => $n && isset($perNomor[$n]) && ! isset($hasil[$n]);
+
+            // 1. "Nomor :" di form
             try {
                 $n = (new FormPengajuanAnalyzer(PdfLayout::fromFile($f['path'])))->nomor();
-                if ($n && preg_match('~FPA/[A-Z]+/\d{4}/\d{3,5}~i', (string) $n['existing'], $m)) {
+                if ($n && preg_match('~FPA/[A-Z]+/\d{4}/\d{3,5}~i', (string) $n['existing'], $m) && $ada(strtoupper($m[0]))) {
                     $nomor = strtoupper($m[0]);
                 }
             } catch (Throwable) {
-                // PDF tidak terbaca: coba dari nama file
+                // PDF tidak terbaca: lanjut cara lain
             }
-            // Nama file: "FPA-SLO-2026-0673 ...", atau 4 digit berawalan 0 ("... 0673.pdf"); tahun tidak dihitung.
-            if (! $nomor && preg_match('~FPA\W+SLO\W+\d{4}\W+(\d{3,5})~i', $f['name'], $m)) {
-                $nomor = config('bendahara.sheets.nomor_pengajuan.prefix_default').str_pad($m[1], 4, '0', STR_PAD_LEFT);
-            } elseif (! $nomor && preg_match('~(?<!\d)(0\d{3})(?!\d)~', $f['name'], $m)) {
-                $nomor = config('bendahara.sheets.nomor_pengajuan.prefix_default').$m[1];
+            $teks = $nomor ? null : self::teksPdf($f['path']);
+            if (! $nomor && $teks && preg_match('~FPA/[A-Z]+/\d{4}/\d{3,5}~i', $teks, $m) && $ada(strtoupper($m[0]))) {
+                $nomor = strtoupper($m[0]);
             }
+
+            // 2. nomor di nama file; tahun tidak dihitung
+            if (! $nomor && preg_match('~FPA\W+SLO\W+\d{4}\W+(\d{3,5})~i', $f['name'], $m) && $ada($prefix.str_pad($m[1], 4, '0', STR_PAD_LEFT))) {
+                $nomor = $prefix.str_pad($m[1], 4, '0', STR_PAD_LEFT);
+            } elseif (! $nomor && preg_match('~(?<!\d)(0\d{3})(?!\d)~', $f['name'], $m) && $ada($prefix.$m[1])) {
+                $nomor = $prefix.$m[1];
+            }
+
+            // 3. file yang sama pernah diproses di aplikasi
+            if (! $nomor) {
+                foreach (Pengajuan::query()->whereNotNull('nomor')->latest()->limit(500)->get() as $p) {
+                    if (($p->meta['nama_asli'] ?? null) === $f['name'] || $p->namaFile() === $f['name']) {
+                        if ($ada($p->nomor)) {
+                            $nomor = $p->nomor;
+                            $cara = 'nama file sama dengan pengajuan di aplikasi';
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // 4. Form Tunjangan: tidak bernomor → rekening + nominal / nama
+            if (! $nomor) {
+                try {
+                    $t = \App\Services\Tunjangan\TunjanganForm::fromFile($f['path']);
+                    if ($t->adalahTunjangan()) {
+                        $d = $t->data();
+                        $rek = preg_replace('/\D/', '', $d['rekening_nomor']);
+                        $nama = self::normal($d['nama']);
+                        $kandidat = array_filter($sheet, function ($b) use ($rek, $nama, $hasil) {
+                            if (isset($hasil[$b['nomor']])) {
+                                return false;
+                            }
+                            $rekCocok = $rek !== '' && str_contains(preg_replace('/\D/', '', $b['rekening']), $rek);
+                            $namaCocok = $nama !== '' && str_contains(self::normal($b['perihal'].' '.$b['rekening']), $nama);
+
+                            return $rekCocok || ($namaCocok && str_contains(self::normal($b['perihal']), 'tunjangan'));
+                        });
+                        // Utamakan yang nominalnya sama dengan nominal disetujui.
+                        $samaNominal = array_filter($kandidat, fn ($b) => $d['nominal'] && $b['nominal'] === $d['nominal']);
+                        $nomor = $this->terbaik($samaNominal ?: $kandidat, $terpakai);
+                        $cara = $nomor ? 'Form Tunjangan: rekening / nama pemohon'.($samaNominal ? ' + nominal' : '') : null;
+                    }
+                } catch (Throwable) {
+                    // bukan form tunjangan yang terbaca
+                }
+            }
+
+            // 5. perihal di nama file
+            if (! $nomor) {
+                $judul = self::normal(preg_replace(['/\.pdf$/i', '/^\s*form\s+pengajuan(\s+solo)?\s*-?\s*/i'], '', $f['name']));
+                if (mb_strlen($judul) >= 5) {
+                    $sama = array_filter($sheet, fn ($b) => ! isset($hasil[$b['nomor']]) && self::normal($b['perihal']) === $judul);
+                    $nomor = $this->terbaik($sama, $terpakai);
+                    $cara = $nomor ? 'perihal di nama file' : null;
+                }
+            }
+
+            // 6. perihal tertulis di dalam PDF (perihal terpanjang yang muncul)
+            if (! $nomor && ($teks ??= self::teksPdf($f['path']))) {
+                $isi = self::normal($teks);
+                $muncul = array_filter($sheet, fn ($b) => ! isset($hasil[$b['nomor']])
+                    && mb_strlen(self::normal($b['perihal'])) >= 10 && str_contains($isi, self::normal($b['perihal'])));
+                if ($muncul) {
+                    $terpanjang = max(array_map(fn ($b) => mb_strlen(self::normal($b['perihal'])), $muncul));
+                    $muncul = array_filter($muncul, fn ($b) => mb_strlen(self::normal($b['perihal'])) === $terpanjang);
+                    $nomor = $this->terbaik($muncul, $terpakai);
+                    $cara = $nomor ? 'perihal di dalam form' : null;
+                }
+            }
+
             if ($nomor) {
                 $hasil[$nomor] = $f;
+                if ($cara) {
+                    $b = $perNomor[$nomor];
+                    $catatan[] = "File \"{$f['name']}\" dicocokkan ke {$nomor} ({$b['perihal']}, ".Rupiah::format($b['nominal'])."), lewat {$cara}. Periksa bila keliru.";
+                }
             } else {
-                $catatan[] = "File \"{$f['name']}\" tidak bisa dicocokkan dengan nomor pengajuan.";
+                $catatan[] = "File \"{$f['name']}\" tidak bisa dicocokkan dengan baris mana pun di sheet Nomor Pengajuan.";
             }
         }
 
         return $hasil;
+    }
+
+    /** Dari beberapa baris yang cocok: utamakan yang belum masuk surat, lalu nomor terbesar. */
+    private function terbaik(array $baris, array $terpakai): ?string
+    {
+        if (! $baris) {
+            return null;
+        }
+        $belum = array_filter($baris, fn ($b) => ! isset($terpakai[$b['nomor']]));
+        $pilih = array_column($belum ?: $baris, 'nomor');
+        usort($pilih, fn ($a, $b) => strnatcmp($b, $a));
+
+        return $pilih[0];
+    }
+
+    private static function normal(string $s): string
+    {
+        return trim(preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower($s)));
+    }
+
+    private static function teksPdf(string $path): ?string
+    {
+        try {
+            return (new \Smalot\PdfParser\Parser())->parseFile($path)->getText();
+        } catch (Throwable) {
+            return null;
+        }
     }
 }

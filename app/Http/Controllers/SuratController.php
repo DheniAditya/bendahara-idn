@@ -103,10 +103,16 @@ class SuratController extends Controller
         if ($dariKomputer) {
             // Pengajuan = semua form yang diunggah, dicocokkan dari "Nomor : FPA/SLO/…" di form atau nama file.
             $tidakCocok = [];
-            $nomor = array_keys($this->service->cocokkanUnggahan($unggahan, $tidakCocok));
+            try {
+                $nomor = array_keys($this->service->cocokkanUnggahan($unggahan, $tidakCocok));
+            } catch (Throwable $e) {
+                report($e);
+
+                return back()->withInput()->with('error', 'Sheet Nomor Pengajuan tidak bisa dibaca: '.$e->getMessage());
+            }
             if (! $nomor) {
-                return back()->withInput()->with('error', 'Tidak ada form yang bisa dicocokkan dengan nomor pengajuan. '
-                    .'Pastikan form sudah bernomor ("Nomor : FPA/SLO/…") atau nomornya ada di nama file.');
+                return back()->withInput()->with('error', 'Tidak ada form yang cocok dengan baris di sheet Nomor Pengajuan.')
+                    ->with('catatan', $tidakCocok);
             }
         } else {
             $nomor = array_values(array_unique($data['pilih']));
@@ -126,8 +132,7 @@ class SuratController extends Controller
         }
 
         return redirect()->route('surat.show', $surat)
-            ->with('success', 'Surat dibuat. Form-form pengajuan sudah ada di folder Drive publik.')
-            ->with('catatan', $catatan);
+            ->with('success', 'Surat dibuat. Form-form pengajuan sudah ada di folder Drive publik.');
     }
 
     public function show(Surat $surat): View
