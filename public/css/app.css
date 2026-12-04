@@ -654,3 +654,9 @@ body.guest { background: var(--bg); }
 .side-head .brand .brand-side small { font-size: 11px; font-weight: 700; letter-spacing: .1em; }
 .sidebar { gap: 18px; }
 .side-nav a { min-height: 40px; }
+/* menu samping: tetap bisa digulir, tanpa scrollbar terlihat */
+.sidebar { scrollbar-width: none; -ms-overflow-style: none; }
+.sidebar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.side-nav { gap: 2px; }
+.side-nav a { min-height: 38px; padding: 7px 12px; }
+.side-nav a > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
