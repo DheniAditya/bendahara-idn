@@ -10,11 +10,59 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=10">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=11">
     <script>try { if (localStorage.getItem('sidebar') === 'tutup') document.documentElement.classList.add('side-tutup'); } catch (e) {}</script>
 </head>
 <body class="{{ auth()->check() ? 'meja' : 'guest' }}">
 @php($pakaiSidebar = auth()->check() && ! request()->routeIs('dashboard'))
+<div @class(['bingkai', 'ada-side' => $pakaiSidebar])>
+@if($pakaiSidebar)
+<aside class="sidebar" aria-label="Menu alat">
+    <div class="side-head">
+        <a class="brand" href="{{ route('dashboard') }}">
+            <img src="{{ asset('img/logo-idn.png') }}" alt="IDN">
+            <span class="brand-side">Bendahara <small>Solo</small></span>
+        </a>
+        <button type="button" class="side-tutup-btn" data-sidebar-toggle aria-label="Sembunyikan menu" title="Sembunyikan menu">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 10l-2 2 2 2"/></svg>
+        </button>
+    </div>
+    <nav class="side-nav" aria-label="Menu utama">
+        @foreach(collect(config('alat'))->groupBy('grup') as $grup => $daftar)
+            <p class="nav-label">{{ $grup }}</p>
+            @if($loop->first)
+                <a href="{{ route('dashboard') }}">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                    <span>Beranda</span>
+                </a>
+            @endif
+            @foreach($daftar as $a)
+                @php($aktif = request()->routeIs($a['route']) && collect($a['params'])->every(fn ($v, $k) => request()->query($k) === $v)
+                    && ! ($a['params'] === [] && request()->query('mode') === 'dari_pdf'))
+                <a href="{{ route($a['route'], $a['params']) }}" @class(['active' => $aktif])>
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{!! $a['ikon'] !!}</svg>
+                    <span>{{ $a['judul'] }}</span>
+                </a>
+            @endforeach
+        @endforeach
+    </nav>
+    <div class="side-user">
+        @if(auth()->user()->avatar)
+            <img src="{{ auth()->user()->avatar }}" alt="" referrerpolicy="no-referrer">
+        @else
+            <span class="avatar">{{ mb_substr(auth()->user()->name ?: auth()->user()->email, 0, 1) }}</span>
+        @endif
+        <div class="who">
+            <strong>{{ auth()->user()->name }}</strong>
+            <span>{{ auth()->user()->email }}</span>
+        </div>
+        <form method="post" action="{{ route('logout') }}">@csrf<button class="keluar" title="Keluar" aria-label="Keluar">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button></form>
+    </div>
+</aside>
+@endif
+<div class="kolom">
 <header @class(["hero", "ringkas" => $pakaiSidebar])>
     <div class="wrap topbar-inner">
         <div class="topbar-kiri">
@@ -53,25 +101,6 @@
 </header>
 
 <div @class(['wrap', 'shell', 'tanpa-side' => ! $pakaiSidebar])>
-@if($pakaiSidebar)
-<aside class="sidebar card" aria-label="Menu alat">
-    <nav class="side-nav">
-        <a href="{{ route('dashboard') }}">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            <span>Semua alat</span>
-        </a>
-        <span class="side-garis"></span>
-        @foreach(config('alat') as $a)
-            @php($aktif = request()->routeIs($a['route']) && collect($a['params'])->every(fn ($v, $k) => request()->query($k) === $v)
-                && ! ($a['params'] === [] && request()->query('mode') === 'dari_pdf'))
-            <a href="{{ route($a['route'], $a['params']) }}" @class(['active' => $aktif]) style="--warna: {{ $a['warna'] }}">
-                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{!! $a['ikon'] !!}</svg>
-                <span>{{ $a['judul'] }}</span>
-            </a>
-        @endforeach
-    </nav>
-</aside>
-@endif
 
 <main class="container">
     @if(session('success'))
@@ -116,6 +145,8 @@
     <p>© {{ now()->format('Y') }} Bendahara IDN Boarding School Solo — proses, unduh, selesai.</p>
     <p>Photo by <a href="https://www.pexels.com/@hansmiddendorp" target="_blank" rel="noopener">hans middendorp</a> on Pexels</p>
 </footer>
+</div>
+</div>
 
 <script>
 document.querySelectorAll('[data-toast]').forEach(function (t) {

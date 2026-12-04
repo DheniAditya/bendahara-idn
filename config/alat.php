@@ -3,11 +3,12 @@
 /*
  * Daftar alat di Beranda (gaya kotak alat). Urutan di sini = urutan kartu.
  * route: nama route tujuan; params: query tambahan; ikon: isi <svg viewBox="0 0 24 24">;
- * warna: aksen ikon; cari: kata kunci tambahan untuk kotak pencarian.
+ * grup: judul kelompok di menu samping; warna: aksen ikon; cari: kata kunci tambahan untuk kotak pencarian.
  */
 return [
     [
         'kunci' => 'form-masuk',
+        'grup' => 'Alur kerja',
         'judul' => 'Proses Form Pengajuan',
         'ringkas' => 'Isi nomor, RKA & tanda tangan di form PDF',
         'route' => 'pengajuan.create', 'params' => ['mode' => 'dari_pdf'],
@@ -17,6 +18,7 @@ return [
     ],
     [
         'kunci' => 'pengajuan-baru',
+        'grup' => 'Alur kerja',
         'judul' => 'Buat Pengajuan Baru',
         'ringkas' => 'Susun form pengajuan dana dari nol',
         'route' => 'pengajuan.create', 'params' => [],
@@ -26,6 +28,7 @@ return [
     ],
     [
         'kunci' => 'surat',
+        'grup' => 'Alur kerja',
         'judul' => 'Surat Pencairan Dana',
         'ringkas' => 'Surat KU.02 + lampiran rincian',
         'route' => 'surat.create', 'params' => [],
@@ -35,6 +38,7 @@ return [
     ],
     [
         'kunci' => 'uang-saku',
+        'grup' => 'Alur kerja',
         'judul' => 'Pengajuan Uang Saku',
         'ringkas' => 'Form tarik uang saku dari kuitansi',
         'route' => 'uang-saku.create', 'params' => [],
@@ -44,6 +48,7 @@ return [
     ],
     [
         'kunci' => 'tunjangan',
+        'grup' => 'Alur kerja',
         'judul' => 'Pengajuan Tunjangan',
         'ringkas' => 'Proses form tunjangan kesehatan',
         'route' => 'tunjangan.create', 'params' => [],
@@ -53,6 +58,7 @@ return [
     ],
     [
         'kunci' => 'reimburse',
+        'grup' => 'Alur kerja',
         'judul' => 'Pengajuan Reimburse',
         'ringkas' => 'Buat pengajuan dari nota & kuitansi',
         'route' => 'reimburse.create', 'params' => [],
@@ -62,6 +68,7 @@ return [
     ],
     [
         'kunci' => 'nomor',
+        'grup' => 'Data',
         'judul' => 'Nomor Pengajuan',
         'ringkas' => 'Lihat isi sheet Nomor Pengajuan',
         'route' => 'lembar.nomor', 'params' => [],
@@ -71,6 +78,7 @@ return [
     ],
     [
         'kunci' => 'rka',
+        'grup' => 'Data',
         'judul' => 'Cek RKA',
         'ringkas' => 'Pagu, terpakai & sisa per kode',
         'route' => 'lembar.rka', 'params' => [],
@@ -80,6 +88,7 @@ return [
     ],
     [
         'kunci' => 'riwayat-pengajuan',
+        'grup' => 'Data',
         'judul' => 'Unduh Ulang Pengajuan',
         'ringkas' => 'Semua form yang pernah diproses',
         'route' => 'pengajuan.index', 'params' => [],
@@ -89,6 +98,7 @@ return [
     ],
     [
         'kunci' => 'riwayat-surat',
+        'grup' => 'Data',
         'judul' => 'Unduh Ulang Surat',
         'ringkas' => 'Semua surat pencairan yang dibuat',
         'route' => 'surat.index', 'params' => [],
@@ -98,6 +108,7 @@ return [
     ],
     [
         'kunci' => 'ttd',
+        'grup' => 'Pengaturan',
         'judul' => 'Tanda Tangan',
         'ringkas' => 'Atur tanda tangan yang tersimpan',
         'route' => 'pengaturan.ttd', 'params' => [],
@@ -107,6 +118,7 @@ return [
     ],
     [
         'kunci' => 'rekening',
+        'grup' => 'Pengaturan',
         'judul' => 'Rekening Tujuan',
         'ringkas' => 'Daftar rekening yang sering dipakai',
         'route' => 'pengaturan.rekening', 'params' => [],
