@@ -158,4 +158,24 @@ class LogikaPengajuanTest extends TestCase
         $this->assertSame(100.0, FormPengajuanAnalyzer::angka('100'));
         $this->assertSame(3000000, Rupiah::parse('Rp3,000,000'));
     }
+
+    public function test_rka_per_kode_beberapa_baris(): void
+    {
+        $h = ['Tanggal', 'Kode Anggaran', 'Nama Kegiatan/Program', 'Kategori', 'Detail Kebutuhan', 'Volume', ' Satuan ', ' Harga ', ' Jumlah ', ' Sumber Dana ',
+            'No Pengajuan', 'Nominal Pengajuan', 'Sisa', 'No Pengajuan II', 'Nominal Pengajuan II', 'Sisa II'];
+        $v = [$h];
+        foreach ([['Coffe Mix', 114000, 'FPA/SLO/2026/0700', 100000], ['Gula Pasir', 54000, '', 0], ['Kapal api', 115000, '', 0], ['Susu Putih', 54000, '', 0]] as [$d, $j, $no, $nom]) {
+            $v[] = ['x', 'RKA/IDN-SLO/2026/XII/007', 'Konsumsi Infrastruktur', 'Hajiyat', $d, 1, '', $j, $j, 'SPP', $no, $nom ?: ''];
+        }
+        $tab = \App\Services\Pengajuan\RkaTab::fromValues('Desember', $v);
+        $plan = \App\Services\Pengajuan\RkaCalculator::plan($tab, 'RKA/IDN-SLO/2026/XII/007', null, 200000, 'FPA/SLO/2026/0701');
+
+        $this->assertTrue($plan['ok']);
+        $this->assertSame(337000, $plan['pagu']);      // jumlah 4 baris
+        $this->assertSame(100000, $plan['terpakai']);  // pengajuan lain di kode yang sama
+        $this->assertSame(37000, $plan['sisa']);
+        // Slot kosong pertama kode ini: slot II baris pertama
+        $this->assertSame('II', $plan['slot']);
+        $this->assertSame('=SUM(I2:I5)-L2-O2', $plan['cells']['P2']);
+    }
 }

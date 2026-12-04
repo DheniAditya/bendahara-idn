@@ -117,5 +117,5 @@
         batasDirektur: {{ (int) config('bendahara.batas_ttd_direktur') }},
     };
 </script>
-<script src="{{ asset('js/pengajuan.js') }}?v=1"></script>
+<script src="{{ asset('js/pengajuan.js') }}?v=9"></script>
 @endpush

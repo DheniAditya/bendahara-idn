@@ -198,22 +198,21 @@
         current = r;
         kodeInput.value = r.kode;
         tabInput.value = r.tab;
-        const sel = rowInput.value;
+        rowInput.value = ''; // nomor & anggaran per kode RKA, bukan per baris
+        const terisi = r.rows.filter((x) => x.no1 || x.nom1 || x.no2 || x.nom2);
         detail.innerHTML = `
             <p><strong class="mono">${esc(r.kode)}</strong> — ${esc(r.nama)} <span class="badge">${esc(r.tab)}</span></p>
-            <p class="muted small">Pagu ${rupiah(r.pagu)} (jumlah ${r.rows.length} baris) · Terpakai ${rupiah(r.terpakai)}. Pilih baris tempat nomor pengajuan ditulis:</p>
-            <div class="rka-rows">
-                <label><input type="radio" name="_rka_scope" value="" ${sel === '' ? 'checked' : ''}>
-                    <span><strong>Otomatis</strong> — baris pertama yang slotnya masih kosong</span></label>
-                ${r.rows.map((x) => `
-                <label><input type="radio" name="_rka_scope" value="${x.row}" ${String(x.row) === sel ? 'checked' : ''}>
-                    <span>Baris ${x.row}: ${esc(x.detail)} — ${rupiah(x.jumlah)} <small class="muted">(${slotText(x)})</small></span></label>`).join('')}
+            <div class="rka-kode-ringkas">
+                <div><span>Pagu kode</span><strong>${rupiah(r.pagu)}</strong></div>
+                <div><span>Terpakai</span><strong>${rupiah(r.terpakai)}</strong></div>
+                <div><span>Sisa sebelum pengajuan ini</span><strong>${rupiah(r.pagu - r.terpakai)}</strong></div>
             </div>
-            <p class="rka-preview" id="rka-preview"></p>`;
-        $$('[name="_rka_scope"]', detail).forEach((el) => el.addEventListener('change', () => {
-            rowInput.value = el.value;
-            updateRkaPreview();
-        }));
+            <details class="rka-rincian">
+                <summary>Rincian ${r.rows.length} baris kode ini${terisi.length ? ` · ${terisi.length} baris sudah berisi pengajuan` : ''}</summary>
+                <ul>${r.rows.map((x) => `<li>${esc(x.detail)} — ${rupiah(x.jumlah)}${(x.no1 || x.nom1 || x.no2 || x.nom2) ? ` <small class="muted">(${slotText(x)})</small>` : ''}</li>`).join('')}</ul>
+            </details>
+            <p class="rka-preview" id="rka-preview"></p>
+            <p class="muted small">Nomor pengajuan ditulis otomatis di slot kosong pertama kode ini; Sisa dihitung dari pagu seluruh baris kode.</p>`;
         updateRkaPreview();
     }
 

@@ -72,7 +72,8 @@ class PengajuanProcessor
             return ['ok' => false, 'error' => "Kode {$p->rka_kode} tidak ditemukan di tab bulan ini maupun bulan lalu."];
         }
         $tab = $this->rka->tab($found['tab']);
-        $hasil = RkaCalculator::plan($tab, $p->rka_kode, $p->rka_row, $p->total, $nomor);
+        // Per kode RKA: slot kosong pertama di baris-baris kode itu (pilihan baris tidak dipakai lagi).
+        $hasil = RkaCalculator::plan($tab, $p->rka_kode, null, $p->total, $nomor);
 
         return $hasil + ['tab' => $found['tab']];
     }
