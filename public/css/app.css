@@ -604,3 +604,12 @@ body.guest { background: var(--bg); }
 @media (max-width: 560px) {
     .topnav > a:not(.active) { display: none; }
 }
+
+/* halaman alat: hero hanya pita atas, tanpa kicker/judul/deskripsi; tombol aksi halaman tetap ada */
+.hero.ringkas { padding-bottom: 60px; }
+.shell:not(.tanpa-side) .container > .page-head > div:first-child:not(.actions) { display: none; }
+.shell:not(.tanpa-side) .container > .page-head:not(:has(> :nth-child(2))) { display: none; }
+.shell:not(.tanpa-side) .container > .page-head { justify-content: flex-end; min-height: 44px; align-items: center; }
+.shell:not(.tanpa-side) .container > .page-head .btn:not(.primary) { background: rgba(255, 255, 255, .15); border-color: rgba(255, 255, 255, .3); color: #fff; backdrop-filter: blur(4px); }
+.shell:not(.tanpa-side) .container > .page-head .btn:not(.primary):hover { background: rgba(255, 255, 255, .28); }
+.shell:not(.tanpa-side) .container > .page-head .search-box input { border-color: transparent; }

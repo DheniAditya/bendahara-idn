@@ -10,12 +10,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=9">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=10">
     <script>try { if (localStorage.getItem('sidebar') === 'tutup') document.documentElement.classList.add('side-tutup'); } catch (e) {}</script>
 </head>
 <body class="{{ auth()->check() ? 'meja' : 'guest' }}">
 @php($pakaiSidebar = auth()->check() && ! request()->routeIs('dashboard'))
-<header class="hero">
+<header @class(["hero", "ringkas" => $pakaiSidebar])>
     <div class="wrap topbar-inner">
         <div class="topbar-kiri">
             @if($pakaiSidebar)
@@ -45,9 +45,11 @@
         </nav>
         @endauth
     </div>
+    @unless($pakaiSidebar)
     <div class="wrap hero-body" data-hero-body>
         <p class="kicker">Automatic Treasury System · IDN Solo</p>
     </div>
+    @endunless
 </header>
 
 <div @class(['wrap', 'shell', 'tanpa-side' => ! $pakaiSidebar])>
@@ -102,11 +104,11 @@
 </main>
 </div>
 <script>
-// Judul halaman (.page-head / .alat-hero) dipindah ke area hero, seperti LPJ Maker.
+// Beranda: judul & kotak cari (.alat-hero) dipindah ke area hero, seperti LPJ Maker.
 (function () {
     var tujuan = document.querySelector('[data-hero-body]');
-    var judul = document.querySelector('main > .page-head, main > .alat-hero');
-    if (tujuan && judul) tujuan.appendChild(judul); else document.body.classList.add('tanpa-judul');
+    var judul = document.querySelector('main > .alat-hero');
+    if (tujuan && judul) tujuan.appendChild(judul);
 })();
 </script>
 
