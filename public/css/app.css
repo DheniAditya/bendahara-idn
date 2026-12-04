@@ -538,3 +538,28 @@ label.cek { display: inline-flex; align-items: center; gap: 8px; font-weight: 60
 .btn-unduh { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--navy-3); background: #eef4ff; }
 .btn-unduh:hover { background: var(--navy-3); color: #fff; text-decoration: none; }
 .belum-proses { font-size: 12px; font-weight: 700; color: var(--amber); white-space: nowrap; }
+
+/* ------------------------------------------------------------------ menu samping di halaman alat (bisa disembunyikan) */
+.side-toggle { display: grid; place-items: center; width: 38px; height: 38px; margin-left: -6px; padding: 0; border: 0; border-radius: 10px; background: none; color: rgba(255, 255, 255, .8); cursor: pointer; }
+.side-toggle:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.shell { display: flex; flex: 1 0 auto; align-items: stretch; }
+.shell-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sidebar { flex: 0 0 240px; background: #fff; border-right: 1px solid var(--line); padding: 16px 12px; }
+.side-nav { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 2px; }
+.side-nav a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border-radius: 10px; color: #334155; font-size: 13.5px; font-weight: 600; }
+.side-nav a:hover { background: #f1f5f9; text-decoration: none; }
+.side-nav a .ico { color: var(--warna, #475569); }
+.side-nav a.active { background: #eaf2fd; color: var(--navy-3); font-weight: 800; box-shadow: inset 3px 0 0 var(--warna, var(--blue)); }
+.side-garis { height: 1px; background: var(--line); margin: 8px 4px; }
+.side-tutup .sidebar { display: none; }
+.side-tutup .side-toggle { color: #fff; background: rgba(255, 255, 255, .12); }
+@media (max-width: 900px) {
+    .shell { flex-direction: column; }
+    .sidebar { flex: none; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; }
+    .side-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+    .side-nav a { min-height: 36px; padding: 6px 10px; font-size: 12.5px; }
+    .side-garis { display: none; }
+}
+.topbar.lebar .topbar-in { max-width: none; padding: 10px 24px 10px 18px; }
+.topbar.lebar .semua-alat { display: none; }
+.side-tutup .topbar.lebar .semua-alat { display: inline-flex; }

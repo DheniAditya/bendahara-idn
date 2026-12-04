@@ -10,12 +10,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=7">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=8">
+    <script>try { if (localStorage.getItem('sidebar') === 'tutup') document.documentElement.classList.add('side-tutup'); } catch (e) {}</script>
 </head>
 <body class="{{ auth()->check() ? 'meja' : 'guest' }}">
 @auth
-<header class="topbar">
+@php($pakaiSidebar = ! request()->routeIs('dashboard'))
+<header @class(["topbar", "lebar" => $pakaiSidebar])>
     <div class="topbar-in">
+        @if($pakaiSidebar)
+            <button type="button" class="side-toggle" data-sidebar-toggle aria-label="Sembunyikan / tampilkan menu" title="Sembunyikan / tampilkan menu">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+            </button>
+        @endif
         <a class="brand" href="{{ route('dashboard') }}">
             <img src="{{ asset('img/logo-idn.png') }}" alt="IDN">
             <span>Bendahara <small>Solo</small></span>
@@ -38,6 +45,28 @@
         </div>
     </div>
 </header>
+@if($pakaiSidebar)
+<div class="shell">
+<aside class="sidebar" aria-label="Menu alat">
+    <nav class="side-nav">
+        <a href="{{ route('dashboard') }}">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Semua alat</span>
+        </a>
+        <span class="side-garis"></span>
+        @foreach(config('alat') as $a)
+            @php($url = route($a['route'], $a['params']))
+            @php($aktif = request()->routeIs($a['route']) && collect($a['params'])->every(fn ($v, $k) => request()->query($k) === $v)
+                && ! ($a['params'] === [] && request()->query('mode') === 'dari_pdf'))
+            <a href="{{ $url }}" @class(['active' => $aktif]) style="--warna: {{ $a['warna'] }}">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{!! $a['ikon'] !!}</svg>
+                <span>{{ $a['judul'] }}</span>
+            </a>
+        @endforeach
+    </nav>
+</aside>
+<div class="shell-main">
+@endif
 @endauth
 
 <main class="container">
@@ -69,6 +98,12 @@
 
     @yield('content')
 </main>
+@auth
+@if($pakaiSidebar)
+</div>
+</div>
+@endif
+@endauth
 
 <script>
 document.querySelectorAll('[data-toast]').forEach(function (t) {
@@ -77,6 +112,12 @@ document.querySelectorAll('[data-toast]').forEach(function (t) {
     t.addEventListener('mouseenter', function () { clearTimeout(timer); });
     t.addEventListener('mouseleave', function () { timer = setTimeout(tutup, 2500); });
     t.querySelector('[data-toast-tutup]').addEventListener('click', tutup);
+});
+document.querySelectorAll('[data-sidebar-toggle]').forEach(function (b) {
+    b.addEventListener('click', function () {
+        var tutup = document.documentElement.classList.toggle('side-tutup');
+        try { localStorage.setItem('sidebar', tutup ? 'tutup' : 'buka'); } catch (e) {}
+    });
 });
 </script>
 @stack('scripts')
