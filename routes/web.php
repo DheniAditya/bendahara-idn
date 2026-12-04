@@ -44,14 +44,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/pengajuan/sekaligus', [PengajuanController::class, 'batchProses'])->name('pengajuan.batch.proses');
     Route::resource('pengajuan', PengajuanController::class);
     Route::post('/pengajuan/{id}/pulihkan', [PengajuanController::class, 'pulihkan'])->whereNumber('id')->name('pengajuan.pulihkan');
-    Route::post('/pengajuan/{pengajuan}/tahap', [PengajuanController::class, 'tahap'])->name('pengajuan.tahap');
     Route::post('/pengajuan/{pengajuan}/proses', [PengajuanController::class, 'proses'])->name('pengajuan.proses');
     Route::post('/pengajuan/{pengajuan}/pdf', [PengajuanController::class, 'buatPdf'])->name('pengajuan.pdf.buat');
     Route::get('/pengajuan/{pengajuan}/pdf', [PengajuanController::class, 'pdf'])->name('pengajuan.pdf');
     Route::get('/pengajuan/{pengajuan}/berkas/{jenis}/{index?}', [PengajuanController::class, 'berkas'])->name('pengajuan.berkas');
 
     Route::resource('surat', SuratController::class)->only(['index', 'create', 'store', 'show', 'update', 'destroy']);
-    Route::post('/surat/{surat}/tahap', [SuratController::class, 'tahap'])->name('surat.tahap');
     Route::get('/surat/{surat}/pdf', [SuratController::class, 'pdf'])->name('surat.pdf');
 
     Route::get('/uang-saku', [UangSakuController::class, 'create'])->name('uang-saku.create');

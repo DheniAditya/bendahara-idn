@@ -17,26 +17,44 @@
     </div>
     <div class="actions">
         <a class="btn" href="{{ route('pengajuan.edit', $p) }}">Ubah</a>
-        @if($p->isProcessed())
-            <a class="btn primary" href="{{ route('pengajuan.pdf', [$p, 'unduh' => 1]) }}">Unduh PDF</a>
-        @else
-            <form method="post" action="{{ route('pengajuan.proses', $p) }}"
-                  onsubmit="return confirm('Tulis ke sheet Nomor Pengajuan{{ $p->isNonRka() ? '' : ' dan RKA' }} sekarang?')">
-                @csrf
-                <button class="btn primary" @disabled($planError)>{{ $p->processed_sheet_at ? 'Lanjutkan proses RKA' : 'Proses' }}</button>
-            </form>
-        @endif
     </div>
 </div>
 
 @if($p->isProcessed())
-    @include('pengajuan._tahap')
+    <section class="card hasil-card">
+        <span class="hasil-ikon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div class="hasil-teks">
+            <strong>Selesai. File siap diunduh.</strong>
+            <span>{{ $p->namaFile() }}</span>
+        </div>
+        <div class="actions">
+            <a class="btn" href="{{ route('pengajuan.pdf', $p) }}" target="_blank">Lihat</a>
+            <a class="btn primary" href="{{ route('pengajuan.pdf', [$p, 'unduh' => 1]) }}">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+                Unduh PDF
+            </a>
+        </div>
+    </section>
+@else
+    <section class="card hasil-card belum">
+        <div class="hasil-teks">
+            <strong>Satu langkah lagi: Proses</strong>
+            <span>Nomor ditulis ke sheet Nomor Pengajuan{{ $p->isNonRka() ? '' : ' dan RKA' }}, lalu PDF dibuat dan siap diunduh.</span>
+        </div>
+        <form method="post" action="{{ route('pengajuan.proses', $p) }}"
+              onsubmit="return confirm('Tulis ke sheet Nomor Pengajuan{{ $p->isNonRka() ? '' : ' dan RKA' }} sekarang?')">
+            @csrf
+            <button class="btn primary" @disabled($planError)>{{ $p->processed_sheet_at ? 'Lanjutkan proses RKA' : 'Proses & buat PDF' }}</button>
+        </form>
+    </section>
 @endif
 
 @if($p->catatan_proses)
     <div class="flash warn"><strong>Catatan proses terakhir:</strong><br>{!! nl2br(e($p->catatan_proses)) !!}</div>
 @endif
 
+<details class="card detail-lipat" @if(! $p->isProcessed()) open @endif>
+    <summary>Detail pengajuan</summary>
 <div class="grid-2 top">
     <section class="card">
         <h3>Rencana penulisan ke Google Sheets</h3>
@@ -157,6 +175,8 @@
     </div>
     <p class="muted terbilang">{{ \App\Support\Terbilang::rupiah($p->total) }}</p>
 </section>
+
+</details>
 
 <form method="post" action="{{ route('pengajuan.destroy', $p) }}" class="danger-zone"
       onsubmit="return confirm('Hapus pengajuan ini dari aplikasi? Sheet Google tidak diubah.')">

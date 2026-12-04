@@ -1,81 +1,85 @@
 @extends('layouts.app')
-@section('title', 'Beranda')
+@section('title', 'Semua alat')
 
 @section('content')
-@php($hitung = $antrean->hitung())
-@php($surat = $antrean->suratTerakhir())
-<div class="page-head">
-    <div>
-        <h1>Pekerjaan hari ini</h1>
-        <p class="muted">{{ \App\Support\TanggalIndonesia::denganHari(now()) }} · {{ \App\Support\HijriahOnline::format(now()) }}</p>
-    </div>
-    <form method="get" action="{{ route('pengajuan.index') }}" class="search-box" role="search">
+<div class="alat-hero">
+    <h1>Bendahara Tools</h1>
+    <p class="muted">Pilih alat, proses, lalu unduh filenya. {{ \App\Support\TanggalIndonesia::denganHari(now()) }} · {{ \App\Support\HijriahOnline::format(now()) }}</p>
+    <label class="alat-cari">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <label class="sr-only" for="cari-beranda">Cari pengajuan</label>
-        <input id="cari-beranda" type="search" name="q" placeholder="Cari nomor FPA, perihal, penerima…">
-    </form>
+        <span class="sr-only">Cari alat</span>
+        <input type="search" placeholder="Cari" data-alat-cari autocomplete="off">
+    </label>
 </div>
 
-<section class="alur" aria-label="Alur kerja">
-    <div class="card alur-card">
-        <div class="alur-top">
-            <span class="alur-step">1 · Masuk</span>
-            @if($hitung['perlu'])<span class="badge warn">Perlu tindakan</span>@else<span class="badge ok">Beres</span>@endif
+<div class="alat-grid" data-alat-grid>
+    @foreach(config('alat') as $i => $a)
+        <div class="alat-kartu" data-alat="{{ $a['kunci'] }}" data-urut="{{ $i }}"
+             data-teks="{{ mb_strtolower($a['judul'].' '.$a['ringkas'].' '.$a['cari']) }}">
+            <a href="{{ route($a['route'], $a['params']) }}" class="alat-link">
+                <span class="alat-ikon" style="--warna: {{ $a['warna'] }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">{!! $a['ikon'] !!}</svg>
+                </span>
+                <strong>{{ $a['judul'] }}</strong>
+                <small>{{ $a['ringkas'] }}</small>
+            </a>
+            <button type="button" class="alat-bintang" data-bintang aria-pressed="false" title="Sematkan di depan" aria-label="Sematkan {{ $a['judul'] }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>
+            </button>
         </div>
-        <strong class="alur-num">{{ $hitung['perlu'] }} pengajuan</strong>
-        <p class="muted">Belum bernomor atau RKA belum ditulis</p>
-        @if($hitung['perlu'])
-            <a class="btn primary block" href="{{ route('pengajuan.index', ['status' => 'perlu']) }}">Proses sekarang</a>
-        @else
-            <a class="btn block" href="{{ route('pengajuan.create', ['mode' => 'dari_pdf']) }}">Proses form PDF masuk</a>
-        @endif
-    </div>
-    <div class="card alur-card">
-        <div class="alur-top">
-            <span class="alur-step">2 · Diproses</span>
-            <span class="badge info">Siap surat</span>
-        </div>
-        <strong class="alur-num">{{ \App\Support\Rupiah::format($hitung['siap_total']) }}</strong>
-        <p class="muted">{{ $hitung['siap'] }} pengajuan belum masuk surat KU.02</p>
-        <a @class(['btn block', 'outline' => $hitung['siap'], 'disabled' => ! $hitung['siap']]) href="{{ route('surat.create') }}">Buat surat pencairan</a>
-    </div>
-    <div class="card alur-card">
-        <div class="alur-top">
-            <span class="alur-step">3 · Diajukan</span>
-            @if($hitung['cair'])<span class="badge warn">Perlu transfer</span>@else<span class="badge info">Tunggu cair</span>@endif
-        </div>
-        <strong class="alur-num">{{ $hitung['surat'] + $hitung['cair'] }} pengajuan</strong>
-        <p class="muted">
-            {{ $hitung['surat'] }} menunggu dana cair · {{ $hitung['cair'] }} sudah cair, belum ditransfer
-            @if($surat)<br>Surat terakhir: <a href="{{ route('surat.show', $surat) }}">{{ \App\Support\TanggalIndonesia::panjang($surat->tanggal) }}</a>@endif
-        </p>
-        <a @class(['btn block', 'outline' => $hitung['cair'], 'soft' => ! $hitung['cair']]) href="{{ route('pengajuan.index', ['status' => $hitung['cair'] ? 'cair' : 'surat']) }}">{{ $hitung['cair'] ? 'Tandai sudah ditransfer' : 'Lihat yang diajukan' }}</a>
-    </div>
-    <div class="card alur-card">
-        <div class="alur-top">
-            <span class="alur-step">4 · LPJ</span>
-            @if($hitung['lpj_masuk'])<span class="badge warn">Perlu review</span>@elseif($hitung['lpj'])<span class="badge info">Tagih LPJ</span>@else<span class="badge ok">Beres</span>@endif
-        </div>
-        <strong class="alur-num">{{ $hitung['lpj'] }} belum selesai</strong>
-        <p class="muted">{{ $hitung['lpj'] - $hitung['lpj_masuk'] }} LPJ belum masuk · {{ $hitung['lpj_masuk'] }} LPJ masuk, perlu review</p>
-        <a @class(['btn block', 'outline' => $hitung['lpj'], 'soft' => ! $hitung['lpj']]) href="{{ route('pengajuan.index', ['status' => 'lpj']) }}">Lihat daftar LPJ</a>
-    </div>
-</section>
-
-<section class="card flush">
-    <div class="card-bar">
-        @include('pengajuan._tabs', ['rute' => 'dashboard', 'filter' => $filter])
-        <div class="actions">
-            <a class="small" href="{{ route('pengajuan.index', $filter === 'semua' ? [] : ['status' => $filter]) }}">Lihat semua →</a>
-        </div>
-    </div>
-    @include('pengajuan._table', ['list' => $terbaru])
-</section>
-
-<div class="card pintasan-bar">
-    <h3>Pintasan</h3>
-    <a href="{{ route('uang-saku.create') }}">Form Tarik Uang Saku dari kuitansi →</a>
-    <a href="{{ route('surat.create') }}">Buat Surat Permohonan Pencairan Dana →</a>
-    <a href="{{ route('pengajuan.create') }}">Buat pengajuan baru →</a>
+    @endforeach
 </div>
+<p class="muted empty" data-alat-kosong hidden>Tidak ada alat yang cocok.</p>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    var grid = document.querySelector('[data-alat-grid]');
+    var kartu = Array.prototype.slice.call(grid.querySelectorAll('[data-alat]'));
+    var bintang = [];
+    try { bintang = JSON.parse(localStorage.getItem('alat-bintang') || '[]'); } catch (e) {}
+
+    function susun() {
+        kartu.sort(function (a, b) {
+            var fa = bintang.indexOf(a.dataset.alat) > -1 ? 0 : 1;
+            var fb = bintang.indexOf(b.dataset.alat) > -1 ? 0 : 1;
+            return fa - fb || a.dataset.urut - b.dataset.urut;
+        }).forEach(function (k) {
+            var aktif = bintang.indexOf(k.dataset.alat) > -1;
+            k.classList.toggle('disematkan', aktif);
+            k.querySelector('[data-bintang]').setAttribute('aria-pressed', aktif ? 'true' : 'false');
+            grid.appendChild(k);
+        });
+    }
+
+    kartu.forEach(function (k) {
+        k.querySelector('[data-bintang]').addEventListener('click', function () {
+            var i = bintang.indexOf(k.dataset.alat);
+            if (i > -1) bintang.splice(i, 1); else bintang.push(k.dataset.alat);
+            try { localStorage.setItem('alat-bintang', JSON.stringify(bintang)); } catch (e) {}
+            susun();
+        });
+    });
+
+    var cari = document.querySelector('[data-alat-cari]');
+    var kosong = document.querySelector('[data-alat-kosong]');
+    cari.addEventListener('input', function () {
+        var q = cari.value.trim().toLowerCase(), ada = 0;
+        kartu.forEach(function (k) {
+            var cocok = !q || q.split(/\s+/).every(function (w) { return k.dataset.teks.indexOf(w) > -1; });
+            k.hidden = !cocok;
+            if (cocok) ada++;
+        });
+        kosong.hidden = ada > 0;
+    });
+    cari.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        var pertama = kartu.filter(function (k) { return !k.hidden; })[0];
+        if (pertama) location.href = pertama.querySelector('a').href;
+    });
+
+    susun();
+})();
+</script>
+@endpush

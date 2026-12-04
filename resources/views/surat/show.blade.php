@@ -12,22 +12,29 @@
         <h1>{{ $s->judul() }}</h1>
         <p class="muted">{{ TanggalIndonesia::panjang($s->tanggal) }} / {{ $s->tanggal_hijriah }}</p>
     </div>
-    <div class="actions">
-        @foreach(['cair' => 'Tandai semua: Dana cair', 'transfer' => 'Tandai semua: Ditransfer'] as $t => $lbl)
-            <form method="post" action="{{ route('surat.tahap', $s) }}" onsubmit="return confirm('{{ $lbl }} untuk semua pengajuan di surat ini?')">
-                @csrf <input type="hidden" name="tahap" value="{{ $t }}">
-                <button class="btn">{{ $lbl }}</button>
-            </form>
-        @endforeach
-        <a class="btn" href="{{ route('surat.pdf', $s) }}" target="_blank">Lihat PDF</a>
-        <a class="btn primary" href="{{ route('surat.pdf', [$s, 'unduh' => 1]) }}">Unduh PDF</a>
-    </div>
 </div>
+
+<section class="card hasil-card">
+    <span class="hasil-ikon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    <div class="hasil-teks">
+        <strong>Selesai. Surat siap diunduh.</strong>
+        <span>{{ $s->judul() }} · {{ Rupiah::format($s->total) }}</span>
+    </div>
+    <div class="actions">
+        <a class="btn" href="{{ route('surat.pdf', $s) }}" target="_blank">Lihat</a>
+        <a class="btn primary" href="{{ route('surat.pdf', [$s, 'unduh' => 1]) }}">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            Unduh PDF
+        </a>
+    </div>
+</section>
 
 @if($s->catatan)
     <div class="flash warn"><strong>Catatan:</strong><br>{!! nl2br(e($s->catatan)) !!}</div>
 @endif
 
+<details class="card detail-lipat">
+    <summary>Detail &amp; ubah surat</summary>
 <div class="grid-2 top">
     <section class="card">
         <h3>Ringkasan dana</h3>
@@ -76,6 +83,8 @@
     </table>
     </div>
 </section>
+
+</details>
 
 <form method="post" action="{{ route('surat.destroy', $s) }}" class="danger-zone"
       onsubmit="return confirm('Hapus surat ini dari aplikasi? File form di Drive tidak dihapus.')">

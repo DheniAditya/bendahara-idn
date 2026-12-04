@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Contracts\DocumentReader;
 use App\Models\Pengajuan;
-use App\Services\Beranda\Antrean;
 use App\Services\Pengajuan\PengajuanPdfService;
 use App\Services\Pengajuan\PengajuanProcessor;
 use App\Support\Rupiah;
@@ -21,11 +20,10 @@ use Throwable;
 
 class PengajuanController extends Controller
 {
-    public function index(Request $request, Antrean $antrean): View
+    public function index(Request $request): View
     {
         $q = trim((string) $request->query('q'));
-        $filter = Antrean::filter($request->query('status'));
-        $list = $antrean->query($filter)
+        $list = Pengajuan::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w
                 ->where('digunakan_untuk', 'like', "%{$q}%")
                 ->orWhere('nomor', 'like', "%{$q}%")
@@ -34,7 +32,7 @@ class PengajuanController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('pengajuan.index', ['list' => $list, 'q' => $q, 'filter' => $filter]);
+        return view('pengajuan.index', ['list' => $list, 'q' => $q]);
     }
 
     public function create(Request $request): View
@@ -124,28 +122,6 @@ class PengajuanController extends Controller
         $p->restore();
 
         return back()->with('success', 'Pengajuan "'.$p->digunakan_untuk.'" dikembalikan.');
-    }
-
-    /** Tandai / batalkan tahap setelah surat (cair, transfer, lpj, selesai). */
-    public function tahap(Request $request, Pengajuan $pengajuan): RedirectResponse
-    {
-        $data = $request->validate(['tahap' => ['required', Rule::in(array_keys(Pengajuan::TAHAP))], 'batal' => ['nullable', 'boolean']]);
-        $kunci = array_keys(Pengajuan::TAHAP);
-        $posisi = array_search($data['tahap'], $kunci, true);
-
-        if ($request->boolean('batal')) {
-            // Batalkan tahap ini dan semua tahap sesudahnya.
-            foreach (array_slice($kunci, $posisi) as $k) {
-                $pengajuan->{Pengajuan::TAHAP[$k][0]} = null;
-            }
-            $pesan = 'Tanda "'.Pengajuan::TAHAP[$data['tahap']][2].'" dibatalkan.';
-        } else {
-            $pengajuan->{Pengajuan::TAHAP[$data['tahap']][0]} = now();
-            $pesan = $pengajuan->digunakan_untuk.': '.Pengajuan::TAHAP[$data['tahap']][2].'.';
-        }
-        $pengajuan->save();
-
-        return back()->with('success', $pesan);
     }
 
     public function proses(Pengajuan $pengajuan, PengajuanProcessor $processor): RedirectResponse

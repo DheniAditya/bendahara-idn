@@ -13,13 +13,6 @@ class Pengajuan extends Model
 {
     use SoftDeletes;
 
-    /** Tahap setelah masuk surat, berurutan. kunci => [kolom, label tombol, label status] */
-    public const TAHAP = [
-        'cair' => ['cair_at', 'Dana cair', 'Cair'],
-        'transfer' => ['transfer_at', 'Sudah ditransfer', 'Ditransfer'],
-        'lpj' => ['lpj_at', 'LPJ masuk', 'LPJ masuk'],
-        'selesai' => ['selesai_at', 'Selesai', 'Selesai'],
-    ];
 
     protected $guarded = ['id'];
 
@@ -33,10 +26,6 @@ class Pengajuan extends Model
             'processed_sheet_at' => 'datetime',
             'processed_rka_at' => 'datetime',
             'pdf_generated_at' => 'datetime',
-            'cair_at' => 'datetime',
-            'transfer_at' => 'datetime',
-            'lpj_at' => 'datetime',
-            'selesai_at' => 'datetime',
             'total' => 'integer',
             'rka_pagu' => 'integer',
             'rka_terpakai' => 'integer',
@@ -75,18 +64,6 @@ class Pengajuan extends Model
                 ->whereNull('processed_rka_at')));
     }
 
-    /** Tahap lanjutan terakhir yang sudah ditandai (cair|transfer|lpj|selesai) atau null. */
-    public function tahapTerakhir(): ?string
-    {
-        $hasil = null;
-        foreach (self::TAHAP as $key => [$kolom]) {
-            if ($this->{$kolom} !== null) {
-                $hasil = $key;
-            }
-        }
-
-        return $hasil;
-    }
 
     public function isNonRka(): bool
     {

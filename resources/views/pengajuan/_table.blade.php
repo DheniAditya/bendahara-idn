@@ -1,5 +1,5 @@
 @if($list->isEmpty())
-    <p class="muted empty">Belum ada pengajuan di sini.</p>
+    <p class="muted empty">Belum ada pengajuan.</p>
 @else
 <div class="table-wrap">
 <table class="table meja-table">
@@ -10,13 +10,11 @@
         <th>Kode RKA</th>
         <th class="num">Nominal</th>
         <th class="num">Sisa RKA</th>
-        <th>Status</th>
         <th><span class="sr-only">Aksi</span></th>
     </tr>
     </thead>
     <tbody>
     @foreach($list as $p)
-        @php([$label, $kelas] = $antrean->status($p))
         <tr onclick="location.href='{{ route('pengajuan.show', $p) }}'" class="clickable">
             <td class="mono nomor">
                 <a href="{{ route('pengajuan.show', $p) }}">{{ $p->nomor ?? '—' }}</a>
@@ -45,12 +43,15 @@
             <td @class(['num', 'neg' => $p->rka_sisa !== null && $p->rka_sisa < 0, 'pos' => $p->rka_sisa !== null && $p->rka_sisa >= 0, 'muted' => $p->rka_sisa === null])>
                 {{ $p->rka_sisa === null ? '—' : \App\Support\Rupiah::format($p->rka_sisa) }}
             </td>
-            <td class="status">
-                <span class="badge {{ $kelas }}">{{ $label }}</span>
-                @if($p->rka_status === 'melebihi')<span class="badge err">Melebihi RKA</span>@endif
-            </td>
             <td class="aksi" onclick="event.stopPropagation()">
                 <div class="aksi-baris">
+                    @if($p->isProcessed())
+                        <a class="btn-unduh" href="{{ route('pengajuan.pdf', [$p, 'unduh' => 1]) }}" title="Unduh PDF" aria-label="Unduh PDF {{ $p->digunakan_untuk }}">
+                            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+                        </a>
+                    @else
+                        <span class="belum-proses">Belum diproses</span>
+                    @endif
                     @if($hapus ?? true)
                     <form method="post" action="{{ route('pengajuan.destroy', $p) }}"
                           onsubmit="return confirm('Hapus pengajuan &quot;{{ addslashes($p->digunakan_untuk) }}&quot; {{ $p->nomor ? '('.$p->nomor.')' : '' }} dari aplikasi?\n\nSheet Nomor Pengajuan dan RKA tidak ikut diubah.')">
