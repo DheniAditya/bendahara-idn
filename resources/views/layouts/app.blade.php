@@ -10,44 +10,49 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=9">
     <script>try { if (localStorage.getItem('sidebar') === 'tutup') document.documentElement.classList.add('side-tutup'); } catch (e) {}</script>
 </head>
 <body class="{{ auth()->check() ? 'meja' : 'guest' }}">
-@auth
-@php($pakaiSidebar = ! request()->routeIs('dashboard'))
-<header @class(["topbar", "lebar" => $pakaiSidebar])>
-    <div class="topbar-in">
-        @if($pakaiSidebar)
-            <button type="button" class="side-toggle" data-sidebar-toggle aria-label="Sembunyikan / tampilkan menu" title="Sembunyikan / tampilkan menu">
-                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
-            </button>
-        @endif
-        <a class="brand" href="{{ route('dashboard') }}">
-            <img src="{{ asset('img/logo-idn.png') }}" alt="IDN">
-            <span>Bendahara <small>Solo</small></span>
-        </a>
-        @unless(request()->routeIs('dashboard'))
-            <a class="semua-alat" href="{{ route('dashboard') }}">
-                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                <span>Semua alat</span>
-            </a>
-        @endunless
-        <div class="top-user">
-            @if(auth()->user()->avatar)
-                <img src="{{ auth()->user()->avatar }}" alt="" referrerpolicy="no-referrer" title="{{ auth()->user()->email }}">
-            @else
-                <span class="avatar" title="{{ auth()->user()->email }}">{{ mb_substr(auth()->user()->name ?: auth()->user()->email, 0, 1) }}</span>
+@php($pakaiSidebar = auth()->check() && ! request()->routeIs('dashboard'))
+<header class="hero">
+    <div class="wrap topbar-inner">
+        <div class="topbar-kiri">
+            @if($pakaiSidebar)
+                <button type="button" class="side-toggle" data-sidebar-toggle aria-label="Sembunyikan / tampilkan menu" title="Sembunyikan / tampilkan menu">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+                </button>
             @endif
-            <form method="post" action="{{ route('logout') }}">@csrf<button class="keluar" title="Keluar" aria-label="Keluar">
-                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-            </button></form>
+            <a class="brand" href="{{ auth()->check() ? route('dashboard') : route('login') }}">
+                <img src="{{ asset('img/logo-idn.png') }}" alt="IDN">
+                <span>BENDAHARA</span>
+            </a>
         </div>
+        @auth
+        <nav class="topnav" aria-label="Navigasi atas">
+            <a href="{{ route('dashboard') }}" @class(['active' => request()->routeIs('dashboard')])>Semua Alat</a>
+            <a href="{{ route('pengajuan.index') }}" @class(['active' => request()->routeIs('pengajuan.index')])>Riwayat</a>
+            <span class="top-user">
+                @if(auth()->user()->avatar)
+                    <img src="{{ auth()->user()->avatar }}" alt="" referrerpolicy="no-referrer" title="{{ auth()->user()->email }}">
+                @else
+                    <span class="avatar" title="{{ auth()->user()->email }}">{{ mb_substr(auth()->user()->name ?: auth()->user()->email, 0, 1) }}</span>
+                @endif
+                <form method="post" action="{{ route('logout') }}">@csrf<button class="keluar" title="Keluar" aria-label="Keluar">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                </button></form>
+            </span>
+        </nav>
+        @endauth
+    </div>
+    <div class="wrap hero-body" data-hero-body>
+        <p class="kicker">Automatic Treasury System · IDN Solo</p>
     </div>
 </header>
+
+<div @class(['wrap', 'shell', 'tanpa-side' => ! $pakaiSidebar])>
 @if($pakaiSidebar)
-<div class="shell">
-<aside class="sidebar" aria-label="Menu alat">
+<aside class="sidebar card" aria-label="Menu alat">
     <nav class="side-nav">
         <a href="{{ route('dashboard') }}">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -55,19 +60,16 @@
         </a>
         <span class="side-garis"></span>
         @foreach(config('alat') as $a)
-            @php($url = route($a['route'], $a['params']))
             @php($aktif = request()->routeIs($a['route']) && collect($a['params'])->every(fn ($v, $k) => request()->query($k) === $v)
                 && ! ($a['params'] === [] && request()->query('mode') === 'dari_pdf'))
-            <a href="{{ $url }}" @class(['active' => $aktif]) style="--warna: {{ $a['warna'] }}">
+            <a href="{{ route($a['route'], $a['params']) }}" @class(['active' => $aktif]) style="--warna: {{ $a['warna'] }}">
                 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{!! $a['ikon'] !!}</svg>
                 <span>{{ $a['judul'] }}</span>
             </a>
         @endforeach
     </nav>
 </aside>
-<div class="shell-main">
 @endif
-@endauth
 
 <main class="container">
     @if(session('success'))
@@ -98,12 +100,20 @@
 
     @yield('content')
 </main>
-@auth
-@if($pakaiSidebar)
 </div>
-</div>
-@endif
-@endauth
+<script>
+// Judul halaman (.page-head / .alat-hero) dipindah ke area hero, seperti LPJ Maker.
+(function () {
+    var tujuan = document.querySelector('[data-hero-body]');
+    var judul = document.querySelector('main > .page-head, main > .alat-hero');
+    if (tujuan && judul) tujuan.appendChild(judul); else document.body.classList.add('tanpa-judul');
+})();
+</script>
+
+<footer class="kaki">
+    <p>© {{ now()->format('Y') }} Bendahara IDN Boarding School Solo — proses, unduh, selesai.</p>
+    <p>Photo by <a href="https://www.pexels.com/@hansmiddendorp" target="_blank" rel="noopener">hans middendorp</a> on Pexels</p>
+</footer>
 
 <script>
 document.querySelectorAll('[data-toast]').forEach(function (t) {
