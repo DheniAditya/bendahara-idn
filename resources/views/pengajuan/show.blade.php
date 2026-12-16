@@ -126,7 +126,7 @@
                 @endif
             </td></tr>
             @if($p->lampiran_files)
-                <tr><th>Lampiran</th><td>@foreach($p->lampiran_files as $i => $f)<a href="{{ route('pengajuan.berkas', [$p, 'lampiran', $i]) }}" target="_blank">{{ $f['name'] }}</a><br>@endforeach</td></tr>
+                <tr><th>Lampiran</th><td>@foreach($p->lampiran_files as $i => $f)@php($link = \App\Support\Lampiran::adalahLink($f))<a href="{{ $link ? $f['url'] : route('pengajuan.berkas', [$p, 'lampiran', $i]) }}" target="_blank" rel="noopener">{{ $f['name'] }}</a>@if($link) <small class="muted">(link)</small>@endif<br>@endforeach</td></tr>
             @endif
             @if($p->sumber_pdf_path)
                 <tr><th>Form asli</th><td><a href="{{ route('pengajuan.berkas', [$p, 'sumber']) }}" target="_blank">form-asli.pdf</a></td></tr>

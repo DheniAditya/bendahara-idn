@@ -181,8 +181,12 @@ class PengajuanController extends Controller
     }
 
     /** Lihat berkas yang diunggah: jenis = sumber | lampiran */
-    public function berkas(Pengajuan $pengajuan, string $jenis, ?int $index = null): BinaryFileResponse
+    public function berkas(Pengajuan $pengajuan, string $jenis, ?int $index = null): BinaryFileResponse|RedirectResponse
     {
+        $f = $pengajuan->lampiran_files[$index ?? 0] ?? null;
+        if ($jenis === 'lampiran' && $f && Lampiran::adalahLink($f)) {
+            return redirect()->away($f['url']);
+        }
         $rel = $jenis === 'sumber'
             ? $pengajuan->sumber_pdf_path
             : ($pengajuan->lampiran_files[$index ?? 0]['path'] ?? null);
@@ -214,12 +218,15 @@ class PengajuanController extends Controller
             'sumber_pdf.*' => ['file', 'mimes:pdf', 'max:20480'],
             'lampiran' => Lampiran::ATURAN,
             'lampiran.*' => Lampiran::ATURAN_FILE,
+            'lampiran_tautan' => Lampiran::ATURAN_LINK,
         ], [
             'sumber_pdf.required' => 'Pilih file PDF form pengajuan.',
             'sumber_pdf.*.mimes' => 'Semua file harus PDF.',
         ] + Lampiran::PESAN);
         $files = $request->file('sumber_pdf');
         $lampiran = $request->file('lampiran', []);
+        $tautan = trim((string) $request->input('lampiran_tautan'));
+        Lampiran::bacaLink($tautan); // cek format link sebelum form dibaca
 
         // Form Tunjangan Yayasan bukan FPA: arahkan ke menu Pengajuan Tunjangan.
         $tunjangan = [];
@@ -239,10 +246,10 @@ class PengajuanController extends Controller
 
         if (count($files) === 1) {
             [$p, $catatan] = $this->bacaPdf($files[0], $request->user()->id, $reader);
-            if ($lampiran) {
-                Lampiran::simpan($p, $lampiran);
+            if ($lampiran || $tautan !== '') {
+                Lampiran::simpan($p, $lampiran, [], $tautan);
                 $p->save();
-                $catatan[] = count($lampiran).' lampiran digabung di belakang form.';
+                $catatan[] = 'Lampiran ditambahkan di belakang form.';
             }
 
             return redirect()->route('pengajuan.edit', $p)
@@ -263,7 +270,7 @@ class PengajuanController extends Controller
             }
         }
 
-        if ($lampiran) {
+        if ($lampiran || $tautan !== '') {
             // Beberapa form sekaligus: lampiran tidak bisa ditebak milik form yang mana.
             $catatanSemua['umum'][] = 'Lampiran yang diunggah bersama beberapa form tidak digabung. Tambahkan lampiran per pengajuan di kolom "Lampiran" tiap baris di bawah.';
         }
@@ -300,19 +307,24 @@ class PengajuanController extends Controller
             'lampiran' => ['nullable', 'array'],
             'lampiran.*' => ['nullable', 'array', 'max:20'],
             'lampiran.*.*' => Lampiran::ATURAN_FILE,
+            'lampiran_tautan' => ['nullable', 'array'],
+            'lampiran_tautan.*' => Lampiran::ATURAN_LINK,
         ], ['lampiran.*.*.mimes' => 'Lampiran harus PDF, JPG, atau PNG.']);
         $ids = array_map('intval', $request->input('id'));
         $hasil = [];
 
         foreach (Pengajuan::with('items')->whereIn('id', $ids)->get() as $p) {
-            if ($baru = $request->file("lampiran.{$p->id}")) {
+            $baru = $request->file("lampiran.{$p->id}") ?? [];
+            // Di halaman proses sekaligus beberapa link dipisah titik koma.
+            $tautan = str_replace(';', "\n", trim((string) $request->input("lampiran_tautan.{$p->id}")));
+            if ($baru || $tautan !== '') {
                 // Lampiran per baris: digabung di belakang form (PDF yang sudah ada dibuat ulang).
-                Lampiran::simpan($p, $baru);
+                Lampiran::simpan($p, $baru, [], $tautan, "lampiran_tautan.{$p->id}");
                 $p->save();
                 if ($p->isProcessed()) {
                     try {
                         $this->generatePdf($p);
-                        $hasil[$p->id] = ['ok' => true, 'pesan' => count($baru).' lampiran ditambahkan; PDF dibuat ulang.'];
+                        $hasil[$p->id] = ['ok' => true, 'pesan' => 'Lampiran ditambahkan; PDF dibuat ulang.'];
                     } catch (Throwable $e) {
                         report($e);
                     }
@@ -479,6 +491,7 @@ class PengajuanController extends Controller
             'lampiran' => Lampiran::ATURAN,
             'lampiran.*' => Lampiran::ATURAN_FILE,
             'hapus_lampiran' => ['nullable', 'array'],
+            'lampiran_tautan' => Lampiran::ATURAN_LINK,
         ], [
             'items.required' => 'Isi minimal satu rincian barang.',
             'items.*.jenis.required' => 'Jenis barang pada rincian wajib diisi.',
@@ -526,7 +539,7 @@ class PengajuanController extends Controller
                 }
             }
 
-            Lampiran::simpan($p, $request->file('lampiran'), (array) $request->input('hapus_lampiran', []));
+            Lampiran::simpan($p, $request->file('lampiran'), (array) $request->input('hapus_lampiran', []), $request->input('lampiran_tautan'));
             $p->save();
         });
     }

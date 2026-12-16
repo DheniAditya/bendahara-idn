@@ -73,7 +73,7 @@ Tanda tangan diambil dari folder Drive "tanda tangan" (nama file mengandung `den
 latar putih dibuat transparan, disimpan di `storage/app/private/ttd/`. Tombol **Ambil ulang dari Drive** ada di Beranda.
 Kolom tanda tangan ketiga otomatis Direktur Pendidikan bila total > Rp3.000.000, atau bisa dipilih manual (Direktur / Kepala Bidang SDM).
 
-Lampiran (PDF/JPG/PNG) bisa digabung di belakang form pada **semua** jenis pengajuan: Buat Pengajuan Baru, Proses Form Pengajuan (saat unggah satu form, atau per baris di halaman proses sekaligus), Reimburse, Nota Tagihan, Uang Saku (setelah kuitansi), dan Tunjangan. Catatan: FPDI versi gratis hanya bisa membaca PDF tanpa
+Lampiran bisa berupa **file** (PDF/JPG/PNG, digabung di belakang form) atau **link** (satu per baris, boleh `Judul | https://…`; dicantumkan di halaman "Lampiran (Link)" yang bisa diklik, tepat setelah form) pada **semua** jenis pengajuan: Buat Pengajuan Baru, Proses Form Pengajuan (saat unggah satu form, atau per baris di halaman proses sekaligus), Reimburse, Nota Tagihan, Uang Saku (setelah kuitansi), dan Tunjangan. Catatan: FPDI versi gratis hanya bisa membaca PDF tanpa
 kompresi xref (umumnya PDF ≤ 1.4). Bila gagal, simpan ulang PDF-nya (Print → Save as PDF) atau unggah sebagai gambar.
 
 ### Reimburse & Nota Tagihan Masuk

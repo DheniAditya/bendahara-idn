@@ -33,9 +33,10 @@ class UangSakuController extends Controller
     {
         $request->validate(
             ['kuitansi' => ['required', 'array', 'min:1'], 'kuitansi.*' => ['file', 'mimes:pdf', 'max:20480'],
-                'lampiran' => Lampiran::ATURAN, 'lampiran.*' => Lampiran::ATURAN_FILE],
+                'lampiran' => Lampiran::ATURAN, 'lampiran.*' => Lampiran::ATURAN_FILE, 'lampiran_tautan' => Lampiran::ATURAN_LINK],
             ['kuitansi.required' => 'Pilih file PDF kuitansi.'] + Lampiran::PESAN,
         );
+        Lampiran::bacaLink($request->input('lampiran_tautan')); // cek format link sebelum kuitansi dibaca
 
         // Baca semua kuitansi (urutan = urutan file yang dipilih).
         $files = [];
@@ -124,7 +125,7 @@ class UangSakuController extends Controller
 
             // Lampiran tambahan dari pengguna, setelah kuitansi.
             $p->lampiran_files = $lampiran;
-            Lampiran::simpan($p, $request->file('lampiran'));
+            Lampiran::simpan($p, $request->file('lampiran'), [], $request->input('lampiran_tautan'));
             $p->forceFill([
                 'total' => $total,
                 'lampiran_files' => $p->lampiran_files,

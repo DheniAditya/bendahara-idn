@@ -87,7 +87,7 @@
             <div class="grid-2">
                 <label class="field"><span>Teks lampiran di bawah tanda tangan <small class="muted">(opsional)</small></span>
                     <input name="lampiran_teks" value="{{ old('lampiran_teks', $p->lampiran_teks) }}" placeholder="Lampiran monthly report IDN Hebat November 2026:"></label>
-                <label class="field"><span>Link lampiran</span>
+                <label class="field"><span>Link di bawah tanda tangan <small class="muted">(opsional)</small></span>
                     <input type="url" name="lampiran_link" value="{{ old('lampiran_link', $p->lampiran_link) }}" placeholder="https://..."></label>
             </div>
             @endunless

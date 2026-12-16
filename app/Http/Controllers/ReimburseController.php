@@ -97,11 +97,13 @@ class ReimburseController extends Controller
             'berkas.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:20480'],
             'lampiran' => Lampiran::ATURAN,
             'lampiran.*' => Lampiran::ATURAN_FILE,
+            'lampiran_tautan' => Lampiran::ATURAN_LINK,
         ], [
             'berkas.required' => $teks['wajib'],
             'berkas.*.mimes' => 'Lampiran harus PDF, JPG, atau PNG.',
         ] + Lampiran::PESAN, ['untuk' => $teks['atribut']]);
 
+        Lampiran::bacaLink($request->input('lampiran_tautan')); // cek format link sebelum draft dibuat
         $perihal = $jenis === 'tagihan' ? self::perihalTagihan($data['untuk']) : self::perihal($data['untuk']);
         $catatan = [];
 
@@ -154,7 +156,7 @@ class ReimburseController extends Controller
             }
             $p->lampiran_files = $files;
             // Lampiran tambahan (mis. foto barang, surat jalan) setelah nota.
-            Lampiran::simpan($p, $request->file('lampiran'));
+            Lampiran::simpan($p, $request->file('lampiran'), [], $request->input('lampiran_tautan'));
             $p->total = $total;
             $p->save();
 

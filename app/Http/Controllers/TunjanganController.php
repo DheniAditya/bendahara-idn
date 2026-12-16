@@ -35,8 +35,11 @@ class TunjanganController extends Controller
             'form.*' => ['file', 'mimes:pdf', 'max:20480'],
             'lampiran' => Lampiran::ATURAN,
             'lampiran.*' => Lampiran::ATURAN_FILE,
+            'lampiran_tautan' => Lampiran::ATURAN_LINK,
         ], ['form.required' => 'Pilih file PDF form tunjangan.', 'form.*.mimes' => 'Semua file harus PDF.'] + Lampiran::PESAN);
         $lampiran = $request->file('lampiran', []);
+        $tautan = trim((string) $request->input('lampiran_tautan'));
+        Lampiran::bacaLink($tautan);
 
         $ids = [];
         $catatan = [];
@@ -51,12 +54,12 @@ class TunjanganController extends Controller
             }
         }
 
-        if (count($ids) === 1 && $lampiran) {
+        if (count($ids) === 1 && ($lampiran || $tautan !== '')) {
             $p = Pengajuan::find($ids[0]);
-            Lampiran::simpan($p, $lampiran);
+            Lampiran::simpan($p, $lampiran, [], $tautan);
             $p->save();
-            $catatan[$ids[0]][] = count($lampiran).' lampiran digabung di belakang form tunjangan.';
-        } elseif ($lampiran) {
+            $catatan[$ids[0]][] = 'Lampiran ditambahkan di belakang form tunjangan.';
+        } elseif ($lampiran || $tautan !== '') {
             $catatan['umum'][] = 'Lampiran yang diunggah bersama beberapa form tidak digabung. Tambahkan lampiran per pengajuan di kolom "Lampiran" tiap baris di bawah.';
         }
 
@@ -98,6 +101,7 @@ class TunjanganController extends Controller
             'lampiran' => Lampiran::ATURAN,
             'lampiran.*' => Lampiran::ATURAN_FILE,
             'hapus_lampiran' => ['nullable', 'array'],
+            'lampiran_tautan' => Lampiran::ATURAN_LINK,
         ], Lampiran::PESAN, ['digunakan_untuk' => 'perihal', 'nama' => 'nama pemohon']);
 
         DB::transaction(function () use ($pengajuan, $data, $request) {
@@ -121,7 +125,7 @@ class TunjanganController extends Controller
             $meta['tunjangan'] = array_merge($meta['tunjangan'] ?? [], ['jenis' => $data['jenis'], 'nama' => trim($data['nama'])]);
             $p->meta = $meta;
             $p->total = $data['nominal'];
-            Lampiran::simpan($p, $request->file('lampiran'), (array) $request->input('hapus_lampiran', []));
+            Lampiran::simpan($p, $request->file('lampiran'), (array) $request->input('hapus_lampiran', []), $request->input('lampiran_tautan'));
             $p->save();
             $this->isiRincian($p, $data['jenis'], $data['nominal']);
         });

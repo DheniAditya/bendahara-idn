@@ -46,10 +46,12 @@
                         @foreach($catatan[$p->id] ?? [] as $c)<p class="batch-catatan">{{ $c }}</p>@endforeach
                         <div class="batch-lampiran">
                             @if($p->lampiran_files)
-                                <p class="small muted">Lampiran: @foreach($p->lampiran_files as $i => $f)<a href="{{ route('pengajuan.berkas', [$p, 'lampiran', $i]) }}" target="_blank">{{ $f['name'] }}</a>@if(! $loop->last), @endif @endforeach</p>
+                                <p class="small muted">Lampiran: @foreach($p->lampiran_files as $i => $f)<a href="{{ \App\Support\Lampiran::adalahLink($f) ? $f['url'] : route('pengajuan.berkas', [$p, 'lampiran', $i]) }}" target="_blank" rel="noopener">{{ $f['name'] }}</a>@if(! $loop->last), @endif @endforeach</p>
                             @endif
                             <label class="small"><span>+ Lampiran</span>
                                 <input type="file" name="lampiran[{{ $p->id }}][]" multiple accept="application/pdf,image/png,image/jpeg" aria-label="Lampiran {{ $p->digunakan_untuk }}"></label>
+                            <label class="small"><span>+ Link</span>
+                                <input type="text" name="lampiran_tautan[{{ $p->id }}]" placeholder="Judul | https://… (pisahkan beberapa link dengan ;)" aria-label="Link lampiran {{ $p->digunakan_untuk }}"></label>
                         </div>
                         @if($h)<p @class(['batch-hasil', 'ok' => $h['ok'], 'err' => ! $h['ok']])>{{ $h['pesan'] }}</p>@endif
                     </div>

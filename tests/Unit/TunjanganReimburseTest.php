@@ -49,4 +49,16 @@ class TunjanganReimburseTest extends TestCase
         $this->assertSame('Service AC Asrama', ReimburseController::perihalTagihan('Reimburse  Service AC Asrama'));
         $this->assertSame('Invoice PT IDN Edu Wisata', ReimburseController::perihalTagihan(' Invoice PT IDN Edu Wisata '));
     }
+
+    public function test_link_lampiran(): void
+    {
+        $l = \App\Support\Lampiran::bacaLink("Nota Shopee | https://drive.google.com/file/d/abc/view\n\nhttps://docs.google.com/spreadsheets/d/xyz\nFoto barang https://example.com/foto.jpg.");
+        $this->assertSame([
+            ['url' => 'https://drive.google.com/file/d/abc/view', 'name' => 'Nota Shopee'],
+            ['url' => 'https://docs.google.com/spreadsheets/d/xyz', 'name' => 'Google Dokumen'],
+            ['url' => 'https://example.com/foto.jpg', 'name' => 'Foto barang'],
+        ], $l);
+        $this->assertTrue(\App\Support\Lampiran::adalahLink($l[0]));
+        $this->assertFalse(\App\Support\Lampiran::adalahLink(['path' => 'a.pdf', 'name' => 'a.pdf']));
+    }
 }
