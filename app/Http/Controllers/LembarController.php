@@ -99,7 +99,7 @@ class LembarController extends Controller
                 $perKode[$k]['nama'] = $r['nama'];
             }
             $perKode[$k]['pagu'] += $r['jumlah'];
-            $perKode[$k]['terpakai'] += $r['nom1'] + $r['nom2'];
+            $perKode[$k]['terpakai'] += $r['terpakai'];
         }
         $pagu = array_sum(array_column($perKode, 'pagu'));
         $terpakai = array_sum(array_column($perKode, 'terpakai'));

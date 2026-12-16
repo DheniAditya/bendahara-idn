@@ -13,6 +13,9 @@
     <a class="btn" href="{{ route('pengajuan.create', ['mode' => 'dari_pdf']) }}">+ Unggah form lagi</a>
 </div>
 
+@if(! empty($catatan['umum']))
+    <div class="flash warn">@foreach($catatan['umum'] as $c)<p>{{ $c }}</p>@endforeach</div>
+@endif
 @if(! empty($catatan['gagal']))
     <div class="flash err"><strong>Tidak terbaca:</strong><ul>@foreach($catatan['gagal'] as $g)<li>{{ $g }}</li>@endforeach</ul></div>
 @endif
@@ -20,7 +23,7 @@
 @if($list->isEmpty())
     <div class="card"><p class="muted empty">Tidak ada pengajuan untuk diproses.</p></div>
 @else
-<form method="post" action="{{ route('pengajuan.batch.proses') }}" class="batch-form">
+<form method="post" action="{{ route('pengajuan.batch.proses') }}" class="batch-form" enctype="multipart/form-data">
     @csrf
     <section class="card flush">
         <div class="card-bar">
@@ -41,6 +44,13 @@
                         <h3>{{ $p->digunakan_untuk ?: '(perihal belum terbaca)' }}</h3>
                         <p class="muted small">{{ $p->bank }} a.n {{ $p->rekening_nama }} · {{ $p->sumber_dana }} · {{ $p->items->count() }} rincian</p>
                         @foreach($catatan[$p->id] ?? [] as $c)<p class="batch-catatan">{{ $c }}</p>@endforeach
+                        <div class="batch-lampiran">
+                            @if($p->lampiran_files)
+                                <p class="small muted">Lampiran: @foreach($p->lampiran_files as $i => $f)<a href="{{ route('pengajuan.berkas', [$p, 'lampiran', $i]) }}" target="_blank">{{ $f['name'] }}</a>@if(! $loop->last), @endif @endforeach</p>
+                            @endif
+                            <label class="small"><span>+ Lampiran</span>
+                                <input type="file" name="lampiran[{{ $p->id }}][]" multiple accept="application/pdf,image/png,image/jpeg" aria-label="Lampiran {{ $p->digunakan_untuk }}"></label>
+                        </div>
                         @if($h)<p @class(['batch-hasil', 'ok' => $h['ok'], 'err' => ! $h['ok']])>{{ $h['pesan'] }}</p>@endif
                     </div>
                     <div class="batch-nominal">

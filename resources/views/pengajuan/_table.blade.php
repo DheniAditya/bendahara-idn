@@ -27,6 +27,7 @@
                     @case('dari_pdf')<span class="badge">PDF masuk</span>@break
                     @case('tunjangan')<span class="badge info">Tunjangan</span>@break
                     @case('reimburse')<span class="badge info">Reimburse</span>@break
+                    @case('tagihan')<span class="badge info">Nota Tagihan</span>@break
                 @endswitch
                 <div class="sub">{{ $p->bank }} a.n {{ $p->rekening_nama }} · {{ $p->sumber_dana }}</div>
             </td>

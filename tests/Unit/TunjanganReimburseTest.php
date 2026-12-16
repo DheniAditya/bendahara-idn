@@ -42,4 +42,11 @@ class TunjanganReimburseTest extends TestCase
         $this->assertSame('Reimburse Pengurusan Perizinan Sekolah', ReimburseController::perihal('Reimburse Pengurusan Perizinan Sekolah'));
         $this->assertSame('Reimburse Service Laptop', ReimburseController::perihal('  Service   Laptop '));
     }
+
+    public function test_perihal_nota_tagihan_tanpa_kata_reimburse(): void
+    {
+        $this->assertSame('Tagihan Laundry Desember', ReimburseController::perihalTagihan('tagihan laundry desember'));
+        $this->assertSame('Service AC Asrama', ReimburseController::perihalTagihan('Reimburse  Service AC Asrama'));
+        $this->assertSame('Invoice PT IDN Edu Wisata', ReimburseController::perihalTagihan(' Invoice PT IDN Edu Wisata '));
+    }
 }

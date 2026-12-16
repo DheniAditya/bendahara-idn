@@ -19,13 +19,18 @@ class RkaTab
         'kategori' => ['kategori'],
         'detail' => ['detail', 'detail kebutuhan'],
         'jumlah' => ['jumlah'],
-        'no1' => ['no pengajuan', 'nomor pengajuan'],
-        'nom1' => ['nominal pengajuan'],
-        'sisa1' => ['sisa'],
-        'no2' => ['no pengajuan ii', 'nomor pengajuan ii'],
-        'nom2' => ['nominal pengajuan ii'],
-        'sisa2' => ['sisa ii'],
     ];
+
+    /**
+     * Slot pengajuan: "No Pengajuan", "Nominal Pengajuan", "Sisa" (slot I), lalu "... II", "... III", dst.
+     * Nomor slot boleh angka romawi atau angka biasa.
+     *
+     * @var array<int, array{no?:int, nom?:int, sisa?:int}> nomor slot (1-based) => index kolom
+     */
+    public array $slots = [];
+
+    /** Index kolom header terakhir yang terisi (0-based); kolom slot baru ditambahkan di kanannya. */
+    public int $lastCol = -1;
 
     /** @var array<string,int> kunci => index kolom (0-based) */
     public array $cols = [];
@@ -58,6 +63,7 @@ class RkaTab
             if (isset($found['kode'], $found['jumlah'])) {
                 $tab->cols = $found;
                 $tab->headerRow = $i + 1;
+                $tab->bacaSlot($row);
                 break;
             }
         }
@@ -100,16 +106,120 @@ class RkaTab
                 'kategori' => trim((string) $get('kategori')),
                 'detail' => $detail,
                 'jumlah' => Rupiah::parse($jumlahRaw),
-                'no1' => trim((string) $get('no1')),
-                'nom1' => Rupiah::parse($get('nom1')),
-                'no2' => trim((string) $get('no2')),
-                'nom2' => Rupiah::parse($get('nom2')),
             ];
+            $isi = [];
+            foreach ($tab->slots as $n => $c) {
+                $isi[$n] = [
+                    'no' => isset($c['no']) ? trim((string) ($r[$c['no']] ?? '')) : '',
+                    'nom' => isset($c['nom']) ? Rupiah::parse($r[$c['nom']] ?? '') : 0,
+                ];
+            }
+            $baris = &$tab->rows[array_key_last($tab->rows)];
+            $baris['slots'] = $isi;
+            $baris['terpakai'] = array_sum(array_column($isi, 'nom'));
+            // Kunci lama (slot I & II) tetap ada untuk tampilan yang sudah memakainya.
+            $baris['no1'] = $isi[1]['no'] ?? '';
+            $baris['nom1'] = $isi[1]['nom'] ?? 0;
+            $baris['no2'] = $isi[2]['no'] ?? '';
+            $baris['nom2'] = $isi[2]['nom'] ?? 0;
+            unset($baris);
             $prevKode = $kode;
             $prevSheetRow = $sheetRow;
         }
 
         return $tab;
+    }
+
+    /** Kenali kolom slot dari baris header; slot yang judulnya baru sebagian dilengkapi ke kanan. */
+    private function bacaSlot(array $header): void
+    {
+        foreach ($header as $c => $cell) {
+            $norm = self::norm((string) $cell);
+            if ($norm !== '') {
+                $this->lastCol = max($this->lastCol, $c);
+            }
+            if (preg_match('/^(?:no|nomor) pengajuan(?: (\S+))?$/', $norm, $m)) {
+                $jenis = 'no';
+            } elseif (preg_match('/^nominal pengajuan(?: (\S+))?$/', $norm, $m)) {
+                $jenis = 'nom';
+            } elseif (preg_match('/^sisa(?: (\S+))?$/', $norm, $m)) {
+                $jenis = 'sisa';
+            } else {
+                continue;
+            }
+            $n = isset($m[1]) ? self::angkaSlot($m[1]) : 1;
+            if ($n !== null && ! isset($this->slots[$n][$jenis])) {
+                $this->slots[$n][$jenis] = $c;
+            }
+        }
+        ksort($this->slots);
+
+        // Slot yang baru ada kolom "No Pengajuan"-nya: Nominal & Sisa diambil dari dua kolom sebelah kanannya
+        // (bila kolom itu belum dipakai judul lain). Judulnya ditulis saat slot itu pertama kali diisi.
+        $dipakai = array_merge(array_values($this->cols), ...array_map('array_values', $this->slots));
+        foreach ($this->slots as $n => $c) {
+            if (isset($c['no']) && (! isset($c['nom']) || ! isset($c['sisa']))) {
+                foreach (['nom' => 1, 'sisa' => 2] as $k => $geser) {
+                    $kol = $c['no'] + $geser;
+                    if (! isset($c[$k]) && ! in_array($kol, $dipakai, true) && trim((string) ($header[$kol] ?? '')) === '') {
+                        $this->slots[$n][$k] = $kol;
+                        $this->slotTanpaJudul[$n][$k] = $kol;
+                        $this->lastCol = max($this->lastCol, $kol);
+                    }
+                }
+            }
+        }
+
+        foreach ([1, 2] as $n) {
+            foreach (['no', 'nom', 'sisa'] as $k) {
+                if (isset($this->slots[$n][$k])) {
+                    $this->cols[$k.$n] = $this->slots[$n][$k];
+                }
+            }
+        }
+    }
+
+    /** @var array<int, array<string,int>> kolom slot yang judul header-nya belum ada */
+    public array $slotTanpaJudul = [];
+
+    /** "ii" → 2, "iv" → 4, "3" → 3; selain itu null. */
+    public static function angkaSlot(string $s): ?int
+    {
+        if (ctype_digit($s)) {
+            return (int) $s;
+        }
+        $nilai = ['i' => 1, 'v' => 5, 'x' => 10, 'l' => 50, 'c' => 100];
+        if (! preg_match('/^[ivxlc]+$/', $s)) {
+            return null;
+        }
+        $total = 0;
+        for ($i = 0; $i < strlen($s); $i++) {
+            $v = $nilai[$s[$i]];
+            $berikut = $nilai[$s[$i + 1] ?? ''] ?? 0;
+            $total += $v < $berikut ? -$v : $v;
+        }
+
+        return $total;
+    }
+
+    public static function romawi(int $n): string
+    {
+        $peta = ['C' => 100, 'XC' => 90, 'L' => 50, 'XL' => 40, 'X' => 10, 'IX' => 9, 'V' => 5, 'IV' => 4, 'I' => 1];
+        $s = '';
+        foreach ($peta as $r => $v) {
+            while ($n >= $v) {
+                $s .= $r;
+                $n -= $v;
+            }
+        }
+
+        return $s;
+    }
+
+    /** Slot yang ketiga kolomnya (No, Nominal, Sisa) diketahui. */
+    public function slotLengkap(int $n): bool
+    {
+        return isset($this->slots[$n]['no'], $this->slots[$n]['nom'], $this->slots[$n]['sisa']);
     }
 
     public function isValid(): bool
@@ -188,7 +298,7 @@ class RkaTab
             'nama' => $first['nama'],
             'writable' => $this->isWritable(),
             'pagu' => array_sum(array_column($rows, 'jumlah')),
-            'terpakai' => array_sum(array_column($rows, 'nom1')) + array_sum(array_column($rows, 'nom2')),
+            'terpakai' => array_sum(array_column($rows, 'terpakai')),
             'rows' => array_map(fn ($r) => [
                 'row' => $r['row'],
                 'detail' => $r['detail'] !== '' ? $r['detail'] : $r['nama'],
@@ -196,6 +306,8 @@ class RkaTab
                 'jumlah' => $r['jumlah'],
                 'no1' => $r['no1'], 'nom1' => $r['nom1'],
                 'no2' => $r['no2'], 'nom2' => $r['nom2'],
+                'slots' => array_values(array_filter(array_map(fn ($n, $v) => $v + ['slot' => self::romawi($n)],
+                    array_keys($r['slots']), $r['slots']), fn ($v) => $v['no'] !== '' || $v['nom'] !== 0)),
             ], $rows),
         ];
     }

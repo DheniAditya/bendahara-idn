@@ -14,10 +14,14 @@
 @section('content')
 <div class="page-head">
     <div>
-        <h1>{{ $mode === 'reimburse' ? ($p->exists ? 'Ubah pengajuan reimburse' : 'Pengajuan reimburse') : ($p->exists ? 'Ubah pengajuan' : ($mode === 'dari_pdf' ? 'Proses form PDF masuk' : 'Buat pengajuan baru')) }}</h1>
+        <h1>{{ $mode === 'reimburse' ? ($p->exists ? 'Ubah pengajuan reimburse' : 'Pengajuan reimburse')
+            : ($mode === 'tagihan' ? ($p->exists ? 'Ubah pengajuan nota tagihan' : 'Pengajuan nota tagihan')
+            : ($p->exists ? 'Ubah pengajuan' : ($mode === 'dari_pdf' ? 'Proses form PDF masuk' : 'Buat pengajuan baru'))) }}</h1>
         <p class="muted">
             @if($mode === 'reimburse')
                 Form FPA dibuat dari nol dengan kuitansi / nota / LPJ digabung di belakangnya. Pastikan jumlah rincian sama dengan total lampiran.
+            @elseif($mode === 'tagihan')
+                Form FPA dibuat dari nol dengan nota tagihan digabung di belakangnya. Pastikan jumlah rincian sama dengan total nota.
             @elseif($mode === 'dari_pdf')
                 Data dibaca dari form pengaju. Pilih kode RKA, lalu simpan. Saat diproses, nomor, angka RKA, status, dan tanda tangan diisi langsung di atas form asli.
             @else
@@ -77,19 +81,8 @@
                         @endforeach
                     </select></label>
                 @endif
-                <label class="field"><span>Gabungkan lampiran di belakang form (PDF/JPG/PNG)</span>
-                    <input type="file" name="lampiran[]" multiple accept="application/pdf,image/png,image/jpeg"></label>
             </div>
-            @if($p->lampiran_files)
-                <ul class="plain files">
-                    @foreach($p->lampiran_files as $i => $f)
-                        <li>
-                            <a href="{{ route('pengajuan.berkas', [$p, 'lampiran', $i]) }}" target="_blank">{{ $f['name'] }}</a>
-                            <label class="muted"><input type="checkbox" name="hapus_lampiran[]" value="{{ $i }}"> hapus</label>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
+            @include('pengajuan._lampiran', ['judul' => 'Gabungkan lampiran di belakang form'])
             @unless($mode === 'dari_pdf')
             <div class="grid-2">
                 <label class="field"><span>Teks lampiran di bawah tanda tangan <small class="muted">(opsional)</small></span>
@@ -117,5 +110,5 @@
         batasDirektur: {{ (int) config('bendahara.batas_ttd_direktur') }},
     };
 </script>
-<script src="{{ asset('js/pengajuan.js') }}?v=9"></script>
+<script src="{{ asset('js/pengajuan.js') }}?v=10"></script>
 @endpush

@@ -1,31 +1,37 @@
 @extends('layouts.app')
-@section('title', 'Pengajuan Reimburse')
+@section('title', $teks['judul'])
 
 @section('content')
 <div class="page-head">
     <div style="max-width: 680px">
-        <h1>Pengajuan Reimburse</h1>
-        <p class="muted">Dari kuitansi, nota (mis. Shopee), atau LPJ. Aplikasi membuat Form Pengajuan Dana dari nol, menggabungkan lampirannya di belakang form,
-            dan membaca total nota PDF otomatis bila bisa.</p>
+        <h1>{{ $teks['judul'] }}</h1>
+        <p class="muted">{{ $teks['keterangan'] }}</p>
     </div>
 </div>
 
-<form method="post" action="{{ route('reimburse.store') }}" enctype="multipart/form-data" class="form-main">
+<form method="post" action="{{ route($teks['route']) }}" enctype="multipart/form-data" class="form-main">
     @csrf
     <section class="card">
-        <h3>1. Kuitansi / nota / LPJ</h3>
+        <h3>1. {{ $teks['berkas'] }}</h3>
         <label class="dropzone" id="dropzone">
             <input type="file" name="berkas[]" accept="application/pdf,image/png,image/jpeg" required id="berkas" multiple>
             <strong>Pilih atau seret file ke sini</strong>
-            <span class="muted" id="nama-file">PDF, JPG, atau PNG; boleh beberapa. Untuk nota Shopee yang dipakai "Total Pembayaran" (sudah termasuk ongkir & biaya layanan).</span>
+            <span class="muted" id="nama-file">PDF, JPG, atau PNG; boleh beberapa. @if($jenis === 'reimburse')Untuk nota Shopee yang dipakai "Total Pembayaran" (sudah termasuk ongkir & biaya layanan).@else Total tiap nota dibaca otomatis bila PDF-nya berisi teks.@endif</span>
         </label>
+        <div style="margin-top: 14px">
+            @include('pengajuan._lampiran', ['judul' => 'Lampiran tambahan', 'catatan' => 'Mis. foto barang, surat jalan, atau berita acara. Digabung setelah '.mb_strtolower($teks['berkas']).'.'])
+        </div>
     </section>
 
     <section class="card">
         <h3>2. Keperluan</h3>
-        <label class="field"><span>Reimburse untuk apa?</span>
-            <div class="awalan"><span>Reimburse</span>
-                <input name="untuk" value="{{ old('untuk') }}" required maxlength="180" placeholder="Pembelian Vitamin C / Pengurusan Perizinan Sekolah"></div>
+        <label class="field"><span>{{ $teks['tanya'] }}</span>
+            @if($teks['awalan'])
+            <div class="awalan"><span>{{ $teks['awalan'] }}</span>
+                <input name="untuk" value="{{ old('untuk') }}" required maxlength="180" placeholder="{{ $teks['contoh'] }}"></div>
+            @else
+            <input name="untuk" value="{{ old('untuk') }}" required maxlength="180" placeholder="{{ $teks['contoh'] }}">
+            @endif
         </label>
         <div class="grid-2">
             <label class="field"><span>Sumber dana <small class="muted">(ikut RKA, biasanya SPP)</small></span>
@@ -65,7 +71,7 @@
     </section>
 
     <div class="form-actions">
-        <button class="btn primary" id="tombol-buat">Buat draft reimburse</button>
+        <button class="btn primary" id="tombol-buat">{{ $teks['tombol'] }}</button>
         <span class="muted">Berikutnya: rapikan rincian (satu baris per item atau dikelompokkan per jenis), pilih kode RKA, simpan, lalu proses.</span>
     </div>
 </form>

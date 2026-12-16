@@ -53,7 +53,7 @@ Alur:
    sumber dana, dan rekening dibaca otomatis dari teks & garis tabel PDF (tanpa AI). Data bisa dikoreksi di bagian "Koreksi data".
 2. Isi perihal, rincian, rekening, sumber dana; cari & pilih **kode RKA** (tab bulan berjalan lalu bulan lalu) (baris tempat menulis bisa otomatis atau dipilih) atau tandai **Non RKA** (Titipan selalu Non RKA).
 3. Simpan draft → halaman detail menampilkan **rencana**: nomor berikutnya, baris sheet, Pagu/Terpakai/Sisa, sel RKA yang akan ditulis, dan peringatan (pengajuan ganda, melebihi RKA, slot penuh).
-4. **Proses** → menulis sheet *Nomor Pengajuan* (A:C dan E:G; kolom D & H tidak disentuh), menulis RKA (No/Nominal/Sisa slot I atau II, rumus Sisa), lalu membuat form PDF.
+4. **Proses** → menulis sheet *Nomor Pengajuan* (A:C dan E:G; kolom D & H tidak disentuh), menulis RKA (No/Nominal/Sisa di slot kosong pertama: I, II, III, …; rumus Sisa), lalu membuat form PDF.
 5. Unduh PDF `Form Pengajuan Solo - <Digunakan Untuk>.pdf`.
    - Form buatan aplikasi dibuat dari nol (layout sama dengan template).
    - Form dari pengaju diisi **langsung di atas PDF aslinya**: nomor, Kesesuaian Anggaran RKA, centang status,
@@ -63,7 +63,9 @@ Alur:
 Aturan perhitungan RKA:
 
 - Patokannya **kode RKA**, bukan baris. **Pagu** = jumlah kolom Jumlah semua baris kode itu. **Total Terpakai** = semua nominal pengajuan sebelumnya pada kode itu (semua baris & slot). **Sisa** = Pagu − Terpakai − Nilai Pengajuan.
-- Slot I kosong → `=I{r}-P{r}` (gabungan: `=SUM(I{r1}:I{rN})-P{r}`); slot II → `=Q{r}-S{r}`; kasus lain memakai rumus umum `=<pagu>-<semua nominal sebelumnya>-<nominal ini>`.
+- Slot I kosong → `=I{r}-P{r}` (gabungan: `=SUM(I{r1}:I{rN})-P{r}`); slot berikutnya di baris tunggal → `=<Sisa slot sebelumnya>{r}-<Nominal slot ini>{r}`; kasus lain memakai rumus umum `=<pagu>-<semua nominal sebelumnya>-<nominal ini>`.
+- Slot dikenali dari judul header: `No Pengajuan`, `Nominal Pengajuan`, `Sisa`, lalu `… II`, `… III`, `… IV`, dst. (romawi atau angka). Judul slot yang baru sebagian (mis. hanya `No Pengajuan IV`) dilengkapi saat slot itu pertama kali diisi.
+- **Semua slot kode penuh → kolom slot baru dibuat di kanan** kolom header terakhir (`No Pengajuan V`, `Nominal Pengajuan V`, `Sisa V`); grid sheet ditambah kolom bila perlu.
 - Kolom dicari dari **judul header**, bukan huruf kolom.
 - Sisa negatif tetap ditulis, form dicentang **Melebihi RKA**.
 
@@ -71,8 +73,15 @@ Tanda tangan diambil dari folder Drive "tanda tangan" (nama file mengandung `den
 latar putih dibuat transparan, disimpan di `storage/app/private/ttd/`. Tombol **Ambil ulang dari Drive** ada di Beranda.
 Kolom tanda tangan ketiga otomatis Direktur Pendidikan bila total > Rp3.000.000, atau bisa dipilih manual (Direktur / Kepala Bidang SDM).
 
-Lampiran (PDF/JPG/PNG) bisa digabung di belakang form. Catatan: FPDI versi gratis hanya bisa membaca PDF tanpa
+Lampiran (PDF/JPG/PNG) bisa digabung di belakang form pada **semua** jenis pengajuan: Buat Pengajuan Baru, Proses Form Pengajuan (saat unggah satu form, atau per baris di halaman proses sekaligus), Reimburse, Nota Tagihan, Uang Saku (setelah kuitansi), dan Tunjangan. Catatan: FPDI versi gratis hanya bisa membaca PDF tanpa
 kompresi xref (umumnya PDF ≤ 1.4). Bila gagal, simpan ulang PDF-nya (Print → Save as PDF) atau unggah sebagai gambar.
+
+### Reimburse & Nota Tagihan Masuk
+Dua alat dengan alur yang sama: unggah nota (PDF/JPG/PNG; total nota PDF dibaca otomatis), isi keperluan, sumber dana,
+dan rekening tujuan → draft form FPA dibuat dari nol dengan nota digabung di belakangnya → rapikan rincian & pilih kode RKA → Proses.
+- **Pengajuan Reimburse** (`/reimburse/baru`): perihal `Reimburse <keperluan>`.
+- **Proses Nota Tagihan** (`/nota-tagihan/baru`): untuk invoice/nota tagihan yang masuk (vendor, laundry, service, dll.);
+  perihal apa adanya, **tanpa kata "Reimburse"** (mode `tagihan`).
 
 ## Modul Surat Pencairan (Tahap 2)
 

@@ -52,6 +52,10 @@ class PengajuanProcessor
             } elseif (($plan['rka']['status'] ?? null) === 'melebihi') {
                 $plan['warnings'][] = 'Nilai pengajuan melebihi sisa pagu RKA (sisa '.Rupiah::format($plan['rka']['sisa']).'). RKA tetap ditulis dan form ditandai "Melebihi RKA".';
             }
+            if (! empty($plan['rka']['kolom_minimal'])) {
+                $plan['warnings'][] = 'Semua slot pengajuan kode '.$p->rka_kode.' sudah terisi. Saat diproses, kolom slot '
+                    .$plan['rka']['slot'].' (No / Nominal / Sisa) dibuat di kanan tab '.$plan['rka']['tab'].'.';
+            }
         }
 
         return $plan;
@@ -127,8 +131,11 @@ class PengajuanProcessor
             if (! ($plan['ok'] ?? false)) {
                 $catatan[] = 'RKA belum ditulis: '.($plan['error'] ?? 'tidak diketahui');
             } else {
-                $this->rka->write($plan['tab'], $plan['cells']);
+                $this->rka->write($plan['tab'], $plan['cells'], $plan['kolom_minimal'] ?? null);
                 $p->forceFill(['processed_rka_at' => now(), 'rka_catatan' => $plan['keterangan']])->save();
+                if (! empty($plan['kolom_minimal'])) {
+                    $catatan[] = 'Slot RKA kode '.$p->rka_kode.' sudah penuh, jadi kolom slot '.$plan['slot'].' (No / Nominal / Sisa) dibuat di kanan tab '.$plan['tab'].'.';
+                }
                 if ($plan['status'] === 'melebihi') {
                     $catatan[] = 'Sisa RKA negatif ('.Rupiah::format($plan['sisa']).'): ditandai Melebihi RKA.';
                 }

@@ -52,7 +52,7 @@ class RkaRepository
             return $this->cache[$title];
         }
         try {
-            $values = $this->sheets->get($this->id(), SheetsService::quoteTab($title).'!A1:Z2000', 'UNFORMATTED_VALUE');
+            $values = $this->sheets->get($this->id(), SheetsService::quoteTab($title).'!A1:BZ2000', 'UNFORMATTED_VALUE');
         } catch (GoogleServiceException $e) {
             if ($e->getCode() === 400) { // tab tidak ada
                 return $this->cache[$title] = null;
@@ -106,8 +106,12 @@ class RkaRepository
     }
 
     /** @param array<string, mixed> $cells A1 => nilai (USER_ENTERED) */
-    public function write(string $tabTitle, array $cells): void
+    public function write(string $tabTitle, array $cells, ?int $minCols = null): void
     {
+        if ($minCols) {
+            // Kolom slot baru di kanan: tambah kolom grid bila belum cukup.
+            $this->sheets->ensureColumns($this->id(), $tabTitle, $minCols);
+        }
         $data = [];
         foreach ($cells as $a1 => $v) {
             $data[SheetsService::quoteTab($tabTitle).'!'.$a1] = [[$v]];

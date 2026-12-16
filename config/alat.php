@@ -67,6 +67,16 @@ return [
         'cari' => 'reimburse nota kuitansi atk',
     ],
     [
+        'kunci' => 'tagihan',
+        'grup' => 'Alur kerja',
+        'judul' => 'Proses Nota Tagihan',
+        'ringkas' => 'Buat pengajuan dari nota tagihan masuk',
+        'route' => 'tagihan.create', 'params' => [],
+        'ikon' => '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h8M9 17h5"/><path d="M3 6v14"/>',
+        'warna' => '#0d9488',
+        'cari' => 'nota tagihan invoice masuk vendor laundry service',
+    ],
+    [
         'kunci' => 'nomor',
         'grup' => 'Data',
         'judul' => 'Nomor Pengajuan',

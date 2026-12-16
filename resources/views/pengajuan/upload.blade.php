@@ -17,6 +17,9 @@
         <strong>Pilih atau seret file PDF ke sini</strong>
         <span class="muted" id="nama-file">Boleh beberapa file sekaligus. Satu file: langsung dikoreksi; beberapa file: diproses bersama.</span>
     </label>
+    <div class="upload-lampiran">
+        @include('pengajuan._lampiran', ['judul' => 'Lampiran', 'catatan' => 'Digabung di belakang form (untuk satu form). Bila mengunggah beberapa form sekaligus, tambahkan lampiran per pengajuan di halaman berikutnya.'])
+    </div>
     <button class="btn primary" id="tombol-baca">Baca form</button>
     <p class="hint">Yang diisi aplikasi di atas form asli: nomor pengajuan, Kesesuaian Anggaran RKA, centang status,
         terbilang (bila kosong / error), dan tanda tangan yang belum ada. Halaman lain di file (mis. nota) ikut tersimpan.</p>

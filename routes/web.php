@@ -39,6 +39,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/tunjangan/{pengajuan}', [TunjanganController::class, 'update'])->name('tunjangan.update');
     Route::get('/reimburse/baru', [ReimburseController::class, 'create'])->name('reimburse.create');
     Route::post('/reimburse', [ReimburseController::class, 'store'])->name('reimburse.store');
+    Route::get('/nota-tagihan/baru', [ReimburseController::class, 'createTagihan'])->name('tagihan.create');
+    Route::post('/nota-tagihan', [ReimburseController::class, 'storeTagihan'])->name('tagihan.store');
 
     Route::get('/pengajuan/sekaligus', [PengajuanController::class, 'batch'])->name('pengajuan.batch');
     Route::post('/pengajuan/sekaligus', [PengajuanController::class, 'batchProses'])->name('pengajuan.batch.proses');

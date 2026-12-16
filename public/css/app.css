@@ -660,3 +660,11 @@ body.guest { background: var(--bg); }
 .side-nav { gap: 2px; }
 .side-nav a { min-height: 38px; padding: 7px 12px; }
 .side-nav a > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Lampiran (semua jenis pengajuan) */
+.lampiran-field small.muted { display: block; margin-top: 4px; }
+.upload-lampiran { width: 100%; text-align: left; margin: 4px 0 2px; }
+.batch-lampiran { margin-top: 6px; }
+.batch-lampiran label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.batch-lampiran label span { color: var(--biru, #0b6bd3); font-weight: 600; }
+.batch-lampiran input[type=file] { font-size: 12px; max-width: 260px; }

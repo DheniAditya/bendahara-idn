@@ -24,7 +24,7 @@
     <div class="flash warn">Pengajuan ini sudah diproses ({{ $p->nomor }}). Perubahan di sini tidak mengubah sheet Nomor Pengajuan / RKA.</div>
 @endif
 
-<form method="post" action="{{ route('tunjangan.update', $p) }}" class="form-main">
+<form method="post" action="{{ route('tunjangan.update', $p) }}" class="form-main" enctype="multipart/form-data">
     @csrf @method('PUT')
 
     <section class="card">
@@ -85,8 +85,13 @@
         </div>
         <div class="saran" data-saran></div>
         <p class="hint">Saran dicari di tab RKA bulan berjalan dari nama kegiatan "{{ \App\Http\Controllers\TunjanganController::cariRka($jenis) }}".
-            Bila tab bulan ini belum ada atau semua slot kodenya terisi, RKA tidak ditulis dan aplikasi memberi tahu sisa pagunya.</p>
+            Bila tab bulan ini belum ada, RKA tidak ditulis dan aplikasi memberi tahu sisa pagunya. Bila semua slot kodenya terisi, kolom slot baru dibuat di kanan.</p>
         @endif
+    </section>
+
+    <section class="card">
+        <h3>Lampiran tambahan</h3>
+        @include('pengajuan._lampiran', ['judul' => 'Gabungkan lampiran di belakang form tunjangan'])
     </section>
 
     <div class="form-actions">

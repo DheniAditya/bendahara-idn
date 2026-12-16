@@ -6,6 +6,7 @@ use App\Contracts\DocumentReader;
 use App\Models\Pengajuan;
 use App\Services\Pengajuan\PengajuanPdfService;
 use App\Services\Pengajuan\PengajuanProcessor;
+use App\Support\Lampiran;
 use App\Support\Rupiah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -211,11 +212,14 @@ class PengajuanController extends Controller
         $request->validate([
             'sumber_pdf' => ['required', 'array', 'min:1', 'max:30'],
             'sumber_pdf.*' => ['file', 'mimes:pdf', 'max:20480'],
+            'lampiran' => Lampiran::ATURAN,
+            'lampiran.*' => Lampiran::ATURAN_FILE,
         ], [
             'sumber_pdf.required' => 'Pilih file PDF form pengajuan.',
             'sumber_pdf.*.mimes' => 'Semua file harus PDF.',
-        ]);
+        ] + Lampiran::PESAN);
         $files = $request->file('sumber_pdf');
+        $lampiran = $request->file('lampiran', []);
 
         // Form Tunjangan Yayasan bukan FPA: arahkan ke menu Pengajuan Tunjangan.
         $tunjangan = [];
@@ -235,6 +239,11 @@ class PengajuanController extends Controller
 
         if (count($files) === 1) {
             [$p, $catatan] = $this->bacaPdf($files[0], $request->user()->id, $reader);
+            if ($lampiran) {
+                Lampiran::simpan($p, $lampiran);
+                $p->save();
+                $catatan[] = count($lampiran).' lampiran digabung di belakang form.';
+            }
 
             return redirect()->route('pengajuan.edit', $p)
                 ->with('success', 'Form terbaca. Periksa datanya, pilih kode RKA, lalu simpan.')
@@ -252,6 +261,11 @@ class PengajuanController extends Controller
                 report($e);
                 $catatanSemua['gagal'][] = $f->getClientOriginalName().': '.$e->getMessage();
             }
+        }
+
+        if ($lampiran) {
+            // Beberapa form sekaligus: lampiran tidak bisa ditebak milik form yang mana.
+            $catatanSemua['umum'][] = 'Lampiran yang diunggah bersama beberapa form tidak digabung. Tambahkan lampiran per pengajuan di kolom "Lampiran" tiap baris di bawah.';
         }
 
         return redirect()->route('pengajuan.batch', ['id' => $ids])
@@ -283,13 +297,29 @@ class PengajuanController extends Controller
             'rka_kode' => ['array'],
             'rka_kode.*' => ['nullable', 'string', 'max:60'],
             'proses' => ['array'],
-        ]);
+            'lampiran' => ['nullable', 'array'],
+            'lampiran.*' => ['nullable', 'array', 'max:20'],
+            'lampiran.*.*' => Lampiran::ATURAN_FILE,
+        ], ['lampiran.*.*.mimes' => 'Lampiran harus PDF, JPG, atau PNG.']);
         $ids = array_map('intval', $request->input('id'));
         $hasil = [];
 
         foreach (Pengajuan::with('items')->whereIn('id', $ids)->get() as $p) {
+            if ($baru = $request->file("lampiran.{$p->id}")) {
+                // Lampiran per baris: digabung di belakang form (PDF yang sudah ada dibuat ulang).
+                Lampiran::simpan($p, $baru);
+                $p->save();
+                if ($p->isProcessed()) {
+                    try {
+                        $this->generatePdf($p);
+                        $hasil[$p->id] = ['ok' => true, 'pesan' => count($baru).' lampiran ditambahkan; PDF dibuat ulang.'];
+                    } catch (Throwable $e) {
+                        report($e);
+                    }
+                }
+            }
             if ($p->isProcessed()) {
-                $hasil[$p->id] = ['ok' => true, 'pesan' => 'Sudah diproses ('.$p->nomor.').'];
+                $hasil[$p->id] ??= ['ok' => true, 'pesan' => 'Sudah diproses ('.$p->nomor.').'];
 
                 continue;
             }
@@ -422,7 +452,7 @@ class PengajuanController extends Controller
         $request->merge(['items' => $items]);
 
         $data = $request->validate([
-            'mode' => ['required', Rule::in(['baru', 'dari_pdf', 'uang_saku', 'reimburse'])],
+            'mode' => ['required', Rule::in(['baru', 'dari_pdf', 'uang_saku', 'reimburse', 'tagihan'])],
             'tanggal' => ['required', 'date'],
             'diperlukan_tanggal' => ['required', 'date'],
             'permintaan_dari' => ['required', 'string', 'max:100'],
@@ -446,13 +476,13 @@ class PengajuanController extends Controller
             'items.*.satuan' => ['nullable', 'string', 'max:40'],
             'items.*.harga' => ['required', 'integer', 'min:0'],
             'sumber_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
-            'lampiran' => ['nullable', 'array'],
-            'lampiran.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:20480'],
+            'lampiran' => Lampiran::ATURAN,
+            'lampiran.*' => Lampiran::ATURAN_FILE,
             'hapus_lampiran' => ['nullable', 'array'],
         ], [
             'items.required' => 'Isi minimal satu rincian barang.',
             'items.*.jenis.required' => 'Jenis barang pada rincian wajib diisi.',
-        ]);
+        ] + Lampiran::PESAN);
 
         if ($data['sumber_dana'] === 'Titipan') {
             $data['rka_mode'] = 'non_rka';
@@ -496,20 +526,7 @@ class PengajuanController extends Controller
                 }
             }
 
-            $files = $p->lampiran_files ?? [];
-            foreach (array_map('intval', $request->input('hapus_lampiran', [])) as $idx) {
-                if (isset($files[$idx])) {
-                    Storage::disk('local')->delete($files[$idx]['path']);
-                    unset($files[$idx]);
-                }
-            }
-            $files = array_values($files);
-            foreach ($request->file('lampiran', []) as $f) {
-                $nama = $f->getClientOriginalName();
-                $aman = preg_replace('/[^A-Za-z0-9._-]+/', '_', $nama);
-                $files[] = ['path' => $f->storeAs($dir.'/lampiran', uniqid().'_'.$aman, 'local'), 'name' => $nama];
-            }
-            $p->lampiran_files = $files;
+            Lampiran::simpan($p, $request->file('lampiran'), (array) $request->input('hapus_lampiran', []));
             $p->save();
         });
     }

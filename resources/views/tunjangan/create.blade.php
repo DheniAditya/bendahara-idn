@@ -17,6 +17,9 @@
         <strong>Pilih atau seret form tunjangan (PDF) ke sini</strong>
         <span class="muted" id="nama-file">Boleh beberapa file sekaligus. Halaman lampiran (kuitansi, akta, dll.) ikut tersimpan.</span>
     </label>
+    <div class="upload-lampiran">
+        @include('pengajuan._lampiran', ['judul' => 'Lampiran tambahan', 'catatan' => 'Digabung di belakang form tunjangan (untuk satu form). Bila mengunggah beberapa form sekaligus, tambahkan lampiran per pengajuan di halaman berikutnya.'])
+    </div>
     <button class="btn primary" id="tombol-baca">Baca form</button>
     <div class="hint">
         <strong>Yang dilakukan aplikasi:</strong>

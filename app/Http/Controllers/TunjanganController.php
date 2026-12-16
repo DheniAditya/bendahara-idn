@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pengajuan;
 use App\Services\Tunjangan\TunjanganForm;
+use App\Support\Lampiran;
 use App\Support\Rupiah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,10 @@ class TunjanganController extends Controller
         $request->validate([
             'form' => ['required', 'array', 'min:1', 'max:20'],
             'form.*' => ['file', 'mimes:pdf', 'max:20480'],
-        ], ['form.required' => 'Pilih file PDF form tunjangan.', 'form.*.mimes' => 'Semua file harus PDF.']);
+            'lampiran' => Lampiran::ATURAN,
+            'lampiran.*' => Lampiran::ATURAN_FILE,
+        ], ['form.required' => 'Pilih file PDF form tunjangan.', 'form.*.mimes' => 'Semua file harus PDF.'] + Lampiran::PESAN);
+        $lampiran = $request->file('lampiran', []);
 
         $ids = [];
         $catatan = [];
@@ -45,6 +49,15 @@ class TunjanganController extends Controller
                 report($e);
                 $catatan['gagal'][] = $f->getClientOriginalName().': '.$e->getMessage();
             }
+        }
+
+        if (count($ids) === 1 && $lampiran) {
+            $p = Pengajuan::find($ids[0]);
+            Lampiran::simpan($p, $lampiran);
+            $p->save();
+            $catatan[$ids[0]][] = count($lampiran).' lampiran digabung di belakang form tunjangan.';
+        } elseif ($lampiran) {
+            $catatan['umum'][] = 'Lampiran yang diunggah bersama beberapa form tidak digabung. Tambahkan lampiran per pengajuan di kolom "Lampiran" tiap baris di bawah.';
         }
 
         if (count($ids) === 1 && empty($catatan['gagal'])) {
@@ -82,9 +95,12 @@ class TunjanganController extends Controller
             'sumber_dana' => ['required', Rule::in(config('bendahara.sumber_dana'))],
             'rka_mode' => ['required', Rule::in(['rka', 'non_rka'])],
             'rka_kode' => ['nullable', 'string', 'max:60'],
-        ], [], ['digunakan_untuk' => 'perihal', 'nama' => 'nama pemohon']);
+            'lampiran' => Lampiran::ATURAN,
+            'lampiran.*' => Lampiran::ATURAN_FILE,
+            'hapus_lampiran' => ['nullable', 'array'],
+        ], Lampiran::PESAN, ['digunakan_untuk' => 'perihal', 'nama' => 'nama pemohon']);
 
-        DB::transaction(function () use ($pengajuan, $data) {
+        DB::transaction(function () use ($pengajuan, $data, $request) {
             $p = $pengajuan;
             $kodeLama = [$p->rka_mode, $p->rka_kode];
             $p->fill([
@@ -105,6 +121,7 @@ class TunjanganController extends Controller
             $meta['tunjangan'] = array_merge($meta['tunjangan'] ?? [], ['jenis' => $data['jenis'], 'nama' => trim($data['nama'])]);
             $p->meta = $meta;
             $p->total = $data['nominal'];
+            Lampiran::simpan($p, $request->file('lampiran'), (array) $request->input('hapus_lampiran', []));
             $p->save();
             $this->isiRincian($p, $data['jenis'], $data['nominal']);
         });

@@ -3,7 +3,9 @@
 namespace App\Services\Google;
 
 use Google\Service\Sheets;
+use Google\Service\Sheets\BatchUpdateSpreadsheetRequest;
 use Google\Service\Sheets\BatchUpdateValuesRequest;
+use Google\Service\Sheets\Request;
 use Google\Service\Sheets\ValueRange;
 use Illuminate\Support\Facades\Auth;
 
@@ -57,6 +59,31 @@ class SheetsService
             'valueInputOption' => 'USER_ENTERED',
             'data' => $ranges,
         ]));
+    }
+
+    /**
+     * Pastikan tab punya minimal $minCols kolom (grid Google Sheets tidak bisa ditulisi di luar batasnya).
+     * Kolom ditambahkan di ujung kanan.
+     */
+    public function ensureColumns(string $spreadsheetId, string $tabTitle, int $minCols): void
+    {
+        $ss = $this->svc()->spreadsheets->get($spreadsheetId, ['fields' => 'sheets.properties(sheetId,title,gridProperties.columnCount)']);
+        foreach ($ss->getSheets() as $sheet) {
+            $prop = $sheet->getProperties();
+            if ($prop->getTitle() !== $tabTitle) {
+                continue;
+            }
+            $ada = (int) $prop->getGridProperties()->getColumnCount();
+            if ($ada < $minCols) {
+                $this->svc()->spreadsheets->batchUpdate($spreadsheetId, new BatchUpdateSpreadsheetRequest([
+                    'requests' => [new Request([
+                        'appendDimension' => ['sheetId' => $prop->getSheetId(), 'dimension' => 'COLUMNS', 'length' => $minCols - $ada],
+                    ])],
+                ]));
+            }
+
+            return;
+        }
     }
 
     public static function quoteTab(string $tab): string

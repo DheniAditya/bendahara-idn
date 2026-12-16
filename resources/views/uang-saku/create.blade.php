@@ -16,6 +16,9 @@
         <strong>Pilih atau seret PDF kuitansi ke sini</strong>
         <span class="muted" id="nama-file">Boleh banyak file sekaligus, atau satu PDF berisi banyak kuitansi</span>
     </label>
+    <div class="upload-lampiran">
+        @include('pengajuan._lampiran', ['judul' => 'Lampiran tambahan', 'catatan' => 'Digabung setelah kuitansi (mis. rekap atau surat pengantar).'])
+    </div>
     <button class="btn primary">Baca kuitansi</button>
     <p class="hint">Form yang dibuat: Tarik Uang Saku &lt;tanggal kuitansi&gt;, sumber <strong>Titipan</strong>, <strong>Non RKA</strong>,
         ditransfer ke {{ config('bendahara.uang_saku.bank') }} a/n {{ config('bendahara.uang_saku.rekening_nama') }} {{ config('bendahara.uang_saku.rekening_nomor') }}.

@@ -2,6 +2,8 @@
 
 namespace App\Services\Pengajuan;
 
+use App\Services\Google\SheetsService;
+
 /**
  * Menghitung Pagu / Total Terpakai / Sisa dan sel yang harus ditulis di RKA.
  *
@@ -13,6 +15,14 @@ namespace App\Services\Pengajuan;
  */
 class RkaCalculator
 {
+    /** Judul header kolom slot: "No Pengajuan III", "Nominal Pengajuan III", "Sisa III". */
+    public static function judul(string $k, int $n): string
+    {
+        $akhir = $n === 1 ? '' : ' '.RkaTab::romawi($n);
+
+        return ['no' => 'No Pengajuan', 'nom' => 'Nominal Pengajuan', 'sisa' => 'Sisa'][$k].$akhir;
+    }
+
     /**
      * @return array{ok:bool, error:?string, pagu:int, terpakai:int, sisa:int, status:string,
      *               slot:?string, write_row:?int, cells:array<string,mixed>, keterangan:string}
@@ -21,7 +31,7 @@ class RkaCalculator
     {
         $rows = $tab->rowsForKode($kode);
         $hasil = ['ok' => false, 'error' => null, 'pagu' => 0, 'terpakai' => 0, 'sisa' => 0, 'status' => 'non_rka',
-            'slot' => null, 'write_row' => null, 'cells' => [], 'keterangan' => ''];
+            'slot' => null, 'write_row' => null, 'cells' => [], 'kolom_minimal' => null, 'keterangan' => ''];
 
         if (! $rows) {
             $hasil['error'] = "Kode {$kode} tidak ditemukan di tab {$tab->title}.";
@@ -43,10 +53,7 @@ class RkaCalculator
         }
 
         $pagu = array_sum(array_column($scope, 'jumlah'));
-        $terpakai = 0;
-        foreach ($scope as $r) {
-            $terpakai += $r['nom1'] + $r['nom2'];
-        }
+        $terpakai = array_sum(array_column($scope, 'terpakai'));
         $sisa = $pagu - $terpakai - $nominal;
 
         $hasil['pagu'] = $pagu;
@@ -60,29 +67,41 @@ class RkaCalculator
             return $hasil;
         }
 
-        // Cari slot kosong: slot I lalu slot II tiap baris, sesuai urutan di atas.
+        // Cari slot kosong: slot I, II, III, ... tiap baris, sesuai urutan di atas.
         $pilih = null;
         foreach ($urutan as $r) {
-            if ($r['no1'] === '' && $r['nom1'] === 0) {
-                $pilih = [$r, 'I'];
-                break;
-            }
-            if ($tab->hasSlot2() && $r['no2'] === '' && $r['nom2'] === 0) {
-                $pilih = [$r, 'II'];
-                break;
+            foreach (array_keys($tab->slots) as $n) {
+                if ($tab->slotLengkap($n) && ($r['slots'][$n]['no'] ?? '') === '' && ($r['slots'][$n]['nom'] ?? 0) === 0) {
+                    $pilih = [$r, $n];
+                    break 2;
+                }
             }
         }
-        if (! $pilih) {
-            $hasil['error'] = "Semua slot pengajuan pada kode {$kode} sudah terisi. RKA tidak ditulis.";
 
-            return $hasil;
+        $header = [];
+        $kolomBaru = null;
+        $slots = $tab->slots; // salinan: tab di-cache, jangan diubah
+        if ($pilih) {
+            [$row, $n] = $pilih;
+            // Slot yang judulnya baru sebagian: lengkapi judul kolomnya.
+            foreach ($tab->slotTanpaJudul[$n] ?? [] as $k => $kol) {
+                $header[SheetsService::columnLetter($kol).$tab->headerRow] = self::judul($k, $n);
+            }
+        } else {
+            // Semua slot kode ini penuh: buat kolom slot baru (No / Nominal / Sisa) di kanan kolom terakhir.
+            $n = max(array_keys($slots) ?: [0]) + 1;
+            $awal = $tab->lastCol + 1;
+            $slots[$n] = ['no' => $awal, 'nom' => $awal + 1, 'sisa' => $awal + 2];
+            foreach (['no', 'nom', 'sisa'] as $k) {
+                $header[SheetsService::columnLetter($slots[$n][$k]).$tab->headerRow] = self::judul($k, $n);
+            }
+            $kolomBaru = $awal + 3;
+            $row = $urutan[0];
         }
 
-        [$row, $slot] = $pilih;
         $r = $row['row'];
         $J = $tab->letter('jumlah');
-        $P = $tab->letter('nom1');
-        $Q = $tab->letter('sisa1');
+        $kol = fn (int $slot, string $k) => SheetsService::columnLetter($slots[$slot][$k]);
 
         // Ekspresi pagu
         $rowNums = array_column($scope, 'row');
@@ -91,48 +110,46 @@ class RkaCalculator
         } elseif (max($rowNums) - min($rowNums) + 1 === count($rowNums)) {
             $paguExpr = 'SUM('.$J.min($rowNums).':'.$J.max($rowNums).')';
         } else {
-            $paguExpr = implode('+', array_map(fn ($n) => "{$J}{$n}", $rowNums));
+            $paguExpr = implode('+', array_map(fn ($x) => "{$J}{$x}", $rowNums));
         }
 
         // Sel nominal yang sudah terisi di lingkup ini
         $terisi = [];
         foreach ($scope as $s) {
-            if ($s['no1'] !== '' || $s['nom1'] !== 0) {
-                $terisi[] = $P.$s['row'];
-            }
-            if ($tab->hasSlot2() && ($s['no2'] !== '' || $s['nom2'] !== 0)) {
-                $terisi[] = $tab->letter('nom2').$s['row'];
+            foreach ($s['slots'] as $m => $v) {
+                if (($v['no'] !== '' || $v['nom'] !== 0) && isset($slots[$m]['nom'])) {
+                    $terisi[] = $kol($m, 'nom').$s['row'];
+                }
             }
         }
 
-        if ($slot === 'I') {
-            $noCol = $tab->letter('no1');
-            $nomCell = $P.$r;
-            $sisaCol = $Q;
-        } else {
-            $noCol = $tab->letter('no2');
-            $nomCell = $tab->letter('nom2').$r;
-            $sisaCol = $tab->letter('sisa2');
-        }
+        $noCell = $kol($n, 'no').$r;
+        $nomCell = $kol($n, 'nom').$r;
+        $sisaCell = $kol($n, 'sisa').$r;
+        $sebelum = $n - 1;
+        $sebelumTerisi = $sebelum >= 1 && (($row['slots'][$sebelum]['no'] ?? '') !== '' || ($row['slots'][$sebelum]['nom'] ?? 0) !== 0);
 
         if (! $terisi) {
             $rumus = "={$paguExpr}-{$nomCell}";
-        } elseif ($slot === 'II' && $terisi === [$P.$r] && count($rowNums) === 1) {
-            // Pola baku: Sisa II = Sisa I - Nominal II
-            $rumus = "={$Q}{$r}-{$nomCell}";
+        } elseif (count($rowNums) === 1 && $sebelumTerisi && isset($slots[$sebelum]['sisa'])) {
+            // Pola baku satu baris: Sisa slot ini = Sisa slot sebelumnya - Nominal slot ini
+            $rumus = '='.$kol($sebelum, 'sisa')."{$r}-{$nomCell}";
         } else {
             $rumus = "={$paguExpr}-".implode('-', $terisi)."-{$nomCell}";
         }
 
+        $slot = RkaTab::romawi($n);
         $hasil['ok'] = true;
         $hasil['slot'] = $slot;
         $hasil['write_row'] = $r;
-        $hasil['cells'] = [
-            "{$noCol}{$r}" => $nomor,
+        $hasil['cells'] = $header + [
+            $noCell => $nomor,
             $nomCell => $nominal,
-            "{$sisaCol}{$r}" => $rumus,
+            $sisaCell => $rumus,
         ];
-        $hasil['keterangan'] = "Tab {$tab->title}, baris {$r}, slot {$slot}";
+        $hasil['kolom_minimal'] = $kolomBaru;
+        $hasil['keterangan'] = "Tab {$tab->title}, baris {$r}, slot {$slot}"
+            .($kolomBaru ? ' (kolom baru dibuat di kanan karena slot sebelumnya penuh)' : '');
 
         return $hasil;
     }

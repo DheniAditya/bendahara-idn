@@ -158,9 +158,11 @@
     }
 
     function slotText(r) {
-        const s = [];
-        if (r.no1 || r.nom1) s.push(`I: ${esc(r.no1 || '?')} ${rupiah(r.nom1)}`);
-        if (r.no2 || r.nom2) s.push(`II: ${esc(r.no2 || '?')} ${rupiah(r.nom2)}`);
+        // Semua slot terisi (I, II, III, ...); data lama tanpa "slots" tetap memakai slot I & II.
+        const list = r.slots || [
+            { slot: 'I', no: r.no1, nom: r.nom1 }, { slot: 'II', no: r.no2, nom: r.nom2 },
+        ].filter((x) => x.no || x.nom);
+        const s = list.map((x) => `${x.slot}: ${esc(x.no || '?')} ${rupiah(x.nom)}`);
         return s.length ? s.join(' · ') : 'slot kosong';
     }
 
@@ -199,7 +201,8 @@
         kodeInput.value = r.kode;
         tabInput.value = r.tab;
         rowInput.value = ''; // nomor & anggaran per kode RKA, bukan per baris
-        const terisi = r.rows.filter((x) => x.no1 || x.nom1 || x.no2 || x.nom2);
+        const adaIsi = (x) => (x.slots ? x.slots.length > 0 : (x.no1 || x.nom1 || x.no2 || x.nom2));
+        const terisi = r.rows.filter(adaIsi);
         detail.innerHTML = `
             <p><strong class="mono">${esc(r.kode)}</strong> — ${esc(r.nama)} <span class="badge">${esc(r.tab)}</span></p>
             <div class="rka-kode-ringkas">
@@ -209,7 +212,7 @@
             </div>
             <details class="rka-rincian">
                 <summary>Rincian ${r.rows.length} baris kode ini${terisi.length ? ` · ${terisi.length} baris sudah berisi pengajuan` : ''}</summary>
-                <ul>${r.rows.map((x) => `<li>${esc(x.detail)} — ${rupiah(x.jumlah)}${(x.no1 || x.nom1 || x.no2 || x.nom2) ? ` <small class="muted">(${slotText(x)})</small>` : ''}</li>`).join('')}</ul>
+                <ul>${r.rows.map((x) => `<li>${esc(x.detail)} — ${rupiah(x.jumlah)}${adaIsi(x) ? ` <small class="muted">(${slotText(x)})</small>` : ''}</li>`).join('')}</ul>
             </details>
             <p class="rka-preview" id="rka-preview"></p>
             <p class="muted small">Nomor pengajuan ditulis otomatis di slot kosong pertama kode ini; Sisa dihitung dari pagu seluruh baris kode.</p>`;

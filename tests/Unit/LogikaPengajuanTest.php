@@ -124,12 +124,45 @@ class LogikaPengajuanTest extends TestCase
         $this->assertSame('melebihi', $p['status']);
     }
 
-    public function test_rka_penuh(): void
+    public function test_rka_penuh_buat_kolom_slot_baru_di_kanan(): void
     {
+        // Slot I & II XI/060 penuh → slot III dibuat di U/V/W (kanan kolom terakhir T), judul ditulis di baris header.
         $p = RkaCalculator::plan($this->tabNovember(), 'RKA/IDN-SLO/2026/XI/060', null, 100000, 'N');
-        $this->assertFalse($p['ok']);
+        $this->assertTrue($p['ok']);
         $this->assertSame(500000, $p['terpakai']);
-        $this->assertStringContainsString('sudah terisi', $p['error']);
+        $this->assertSame('III', $p['slot']);
+        $this->assertSame(23, $p['kolom_minimal']);
+        $this->assertSame([
+            'U2' => 'No Pengajuan III', 'V2' => 'Nominal Pengajuan III', 'W2' => 'Sisa III',
+            'U6' => 'N', 'V6' => 100000, 'W6' => '=T6-V6',
+        ], $p['cells']);
+    }
+
+    public function test_rka_slot_tiga_dan_empat_dari_header(): void
+    {
+        // Susunan tab Desember: slot III lengkap, slot IV baru ada judul "No Pengajuan IV".
+        $tab = RkaTab::fromValues('Desember', [
+            ['Kode Anggaran', 'Jumlah', 'No Pengajuan', 'Nominal Pengajuan', 'Sisa', 'No Pengajuan II', 'Nominal Pengajuan II', 'Sisa II',
+                'No Pengajuan III', 'Nominal Pengajuan III', 'Sisa III', 'No Pengajuan IV'],
+            ['RKA/X/2', 3000000, 'A', 80000, '', 'B', 260000, '', 'C', 260000, '', ''],
+            ['RKA/X/3', 1000000, 'D', 100000, '', 'E', 100000, '', '', '', '', ''],
+        ]);
+        $this->assertSame([1, 2, 3, 4], array_keys($tab->slots));
+        $this->assertSame(600000, $tab->rowsForKode('RKA/X/2')[0]['terpakai']);
+
+        // Kode X/3: slot III masih kosong → I2/J2/K2, Sisa III = Sisa II - Nominal III.
+        $p = RkaCalculator::plan($tab, 'RKA/X/3', null, 50000, 'N');
+        $this->assertSame(['I3' => 'N', 'J3' => 50000, 'K3' => '=H3-J3'], $p['cells']);
+        $this->assertNull($p['kolom_minimal']);
+
+        // Kode X/2: slot IV dipakai; judul Nominal & Sisa IV yang belum ada ikut ditulis.
+        $p = RkaCalculator::plan($tab, 'RKA/X/2', null, 100000, 'M');
+        $this->assertSame('IV', $p['slot']);
+        $this->assertSame([
+            'M1' => 'Nominal Pengajuan IV', 'N1' => 'Sisa IV',
+            'L2' => 'M', 'M2' => 100000, 'N2' => '=K2-M2',
+        ], $p['cells']);
+        $this->assertSame(2300000, $p['sisa']);
     }
 
     public function test_rka_cari(): void

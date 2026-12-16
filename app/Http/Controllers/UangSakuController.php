@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pengajuan;
 use App\Services\UangSaku\KuitansiParser;
+use App\Support\Lampiran;
 use App\Support\Rupiah;
 use App\Support\TanggalIndonesia;
 use Illuminate\Http\RedirectResponse;
@@ -31,8 +32,9 @@ class UangSakuController extends Controller
     public function store(Request $request, KuitansiParser $parser): RedirectResponse
     {
         $request->validate(
-            ['kuitansi' => ['required', 'array', 'min:1'], 'kuitansi.*' => ['file', 'mimes:pdf', 'max:20480']],
-            ['kuitansi.required' => 'Pilih file PDF kuitansi.'],
+            ['kuitansi' => ['required', 'array', 'min:1'], 'kuitansi.*' => ['file', 'mimes:pdf', 'max:20480'],
+                'lampiran' => Lampiran::ATURAN, 'lampiran.*' => Lampiran::ATURAN_FILE],
+            ['kuitansi.required' => 'Pilih file PDF kuitansi.'] + Lampiran::PESAN,
         );
 
         // Baca semua kuitansi (urutan = urutan file yang dipilih).
@@ -120,9 +122,12 @@ class UangSakuController extends Controller
             }
             Storage::disk('local')->deleteDirectory($tmp);
 
+            // Lampiran tambahan dari pengguna, setelah kuitansi.
+            $p->lampiran_files = $lampiran;
+            Lampiran::simpan($p, $request->file('lampiran'));
             $p->forceFill([
                 'total' => $total,
-                'lampiran_files' => $lampiran,
+                'lampiran_files' => $p->lampiran_files,
                 'meta' => ['kuitansi' => array_map(fn ($k) => [
                     'nomor' => $k['nomor'], 'tanggal' => $k['tanggal'], 'nama' => $k['nama'],
                     'nama_form' => KuitansiParser::namaPendek($k['nama']), 'jumlah' => $k['jumlah'],
