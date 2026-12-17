@@ -114,7 +114,7 @@
             <label class="dropzone" id="dropzone">
                 <input type="file" name="forms[]" accept="application/pdf" multiple required id="berkas">
                 <strong>Pilih atau seret form pengajuan (PDF) ke sini</strong>
-                <span class="muted" id="nama-file">Boleh banyak sekaligus. Satu file = satu pengajuan.</span>
+                <span class="muted" id="nama-file">Boleh banyak, sekaligus atau ditambah bertahap. Satu file = satu pengajuan.</span>
             </label>
             <p class="hint">Tiap file dicocokkan dari tulisan "Nomor : FPA/SLO/…" di form (atau nomor di nama file, mis. "… 0673.pdf").
                 Perihal, rekening, dan nominal untuk lampiran surat diambil dari sheet Nomor Pengajuan; file yang tidak cocok dilaporkan setelah surat dibuat.</p>

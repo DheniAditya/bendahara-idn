@@ -668,3 +668,14 @@ body.guest { background: var(--bg); }
 .batch-lampiran label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
 .batch-lampiran label span { color: var(--biru, #0b6bd3); font-weight: 600; }
 .batch-lampiran input[type=file] { font-size: 12px; max-width: 260px; }
+
+/* Daftar file pada input file bertahap (public/js/berkas.js) */
+.berkas-list { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.berkas-list li { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.berkas-list li:last-child { border-bottom: 0; }
+.berkas-list .berkas-nama { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.berkas-hapus { font: inherit; font-size: 18px; line-height: 1; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.berkas-hapus:hover { background: #fee2e2; color: #b91c1c; }
+.berkas-list .berkas-aksi { background: #f8fafc; flex-wrap: wrap; }
+.berkas-list .berkas-aksi small { flex: 1; }
+.berkas-list .berkas-aksi .btn { padding: 6px 12px; font-size: 13px; }

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=13">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=14">
     <script>try { if (localStorage.getItem('sidebar') === 'tutup') document.documentElement.classList.add('side-tutup'); } catch (e) {}</script>
 </head>
 <body class="{{ auth()->check() ? 'meja' : 'guest' }}">
@@ -163,6 +163,7 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach(function (b) {
     });
 });
 </script>
+<script src="{{ asset('js/berkas.js') }}?v=1"></script>
 @stack('scripts')
 </body>
 </html>

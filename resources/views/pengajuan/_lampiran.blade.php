@@ -9,7 +9,7 @@
     $oldKey = trim(str_replace(['[', ']'], ['.', ''], $namaLink), '.');
 @endphp
 <div class="lampiran-blok">
-    <label class="field lampiran-field"><span>{{ $judul ?? 'Lampiran' }} <small class="muted">(opsional · file PDF/JPG/PNG, boleh beberapa)</small></span>
+    <label class="field lampiran-field"><span>{{ $judul ?? 'Lampiran' }} <small class="muted">(opsional · file PDF/JPG/PNG, boleh beberapa, bisa ditambah bertahap)</small></span>
         <input type="file" name="{{ $nama }}[]" multiple accept="application/pdf,image/png,image/jpeg">
         <small class="muted">{{ $catatan ?? 'Digabung di belakang form pengajuan, sesuai urutan unggah.' }}</small>
     </label>

@@ -15,7 +15,7 @@
     <label class="dropzone" id="dropzone">
         <input type="file" name="sumber_pdf[]" accept="application/pdf" required id="sumber_pdf" multiple>
         <strong>Pilih atau seret file PDF ke sini</strong>
-        <span class="muted" id="nama-file">Boleh beberapa file sekaligus. Satu file: langsung dikoreksi; beberapa file: diproses bersama.</span>
+        <span class="muted" id="nama-file">Boleh beberapa file, sekaligus atau ditambah bertahap. Satu file: langsung dikoreksi; beberapa file: diproses bersama.</span>
     </label>
     <div class="upload-lampiran">
         @include('pengajuan._lampiran', ['judul' => 'Lampiran', 'catatan' => 'Digabung di belakang form (untuk satu form). Bila mengunggah beberapa form sekaligus, tambahkan lampiran per pengajuan di halaman berikutnya.'])

@@ -14,7 +14,7 @@
     <label class="dropzone" id="dropzone">
         <input type="file" name="kuitansi[]" accept="application/pdf" multiple required id="kuitansi">
         <strong>Pilih atau seret PDF kuitansi ke sini</strong>
-        <span class="muted" id="nama-file">Boleh banyak file sekaligus, atau satu PDF berisi banyak kuitansi</span>
+        <span class="muted" id="nama-file">Boleh banyak file (sekaligus atau ditambah bertahap), atau satu PDF berisi banyak kuitansi</span>
     </label>
     <div class="upload-lampiran">
         @include('pengajuan._lampiran', ['judul' => 'Lampiran tambahan', 'catatan' => 'Digabung setelah kuitansi (mis. rekap atau surat pengantar).'])

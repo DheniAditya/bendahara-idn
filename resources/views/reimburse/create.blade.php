@@ -16,7 +16,7 @@
         <label class="dropzone" id="dropzone">
             <input type="file" name="berkas[]" accept="application/pdf,image/png,image/jpeg" required id="berkas" multiple>
             <strong>Pilih atau seret file ke sini</strong>
-            <span class="muted" id="nama-file">PDF, JPG, atau PNG; boleh beberapa. @if($jenis === 'reimburse')Untuk nota Shopee yang dipakai "Total Pembayaran" (sudah termasuk ongkir & biaya layanan).@else Total tiap nota dibaca otomatis bila PDF-nya berisi teks.@endif</span>
+            <span class="muted" id="nama-file">PDF, JPG, atau PNG; boleh beberapa, bisa ditambah bertahap. @if($jenis === 'reimburse')Untuk nota Shopee yang dipakai "Total Pembayaran" (sudah termasuk ongkir & biaya layanan).@else Total tiap nota dibaca otomatis bila PDF-nya berisi teks.@endif</span>
         </label>
         <div style="margin-top: 14px">
             @include('pengajuan._lampiran', ['judul' => 'Lampiran tambahan', 'catatan' => 'Mis. foto barang, surat jalan, atau berita acara. Digabung setelah '.mb_strtolower($teks['berkas']).'.'])
