@@ -600,6 +600,11 @@ body.guest { background: var(--bg); }
 .shell:not(.tanpa-side) .container > .page-head .btn:not(.primary) { background: rgba(255, 255, 255, .15); border-color: rgba(255, 255, 255, .3); color: #fff; backdrop-filter: blur(4px); }
 .shell:not(.tanpa-side) .container > .page-head .btn:not(.primary):hover { background: rgba(255, 255, 255, .28); }
 .shell:not(.tanpa-side) .container > .page-head .search-box input { border-color: transparent; }
+/* ada tombol/kotak cari di pita: pita ditinggikan supaya tombol tidak menempel ke tepi bawah / kartu */
+.kolom:has(.container > .page-head > :nth-child(2)) .hero.ringkas { padding-bottom: 104px; }
+.kolom:has(.container > .page-head > :nth-child(2)) .shell:not(.tanpa-side) { margin-top: -96px; }
+@media (max-width: 860px) { .kolom:has(.container > .page-head .actions .search-box) .hero.ringkas { padding-bottom: 156px; } .kolom:has(.container > .page-head .actions .search-box) .shell:not(.tanpa-side) { margin-top: -148px; } } /* kotak cari + tombol jadi dua baris */
+.shell:not(.tanpa-side) .container > .page-head { order: -1; } /* tetap di pita walau ada pesan di atasnya */
 
 /* ------------------------------------------------------------------ menu samping navy penuh (seperti desain Meja Kerja) */
 .bingkai { display: flex; flex: 1 0 auto; min-height: 100vh; min-height: 100dvh; }
