@@ -89,6 +89,61 @@ class DriveService
         return ['id' => $id, 'link' => self::viewLink($id), 'baru' => $ada === null];
     }
 
+    /**
+     * Baca teks foto / PDF scan dengan OCR bawaan Drive: diunggah sebagai Google Dokumen sementara
+     * (privat, di Drive akun ini), teksnya diambil, lalu dokumennya langsung dihapus permanen.
+     */
+    public function ocr(string $localPath, string $mime): string
+    {
+        $isi = $mime === 'application/pdf' ? file_get_contents($localPath) : self::kecilkan($localPath, $mime);
+        $f = $this->svc()->files->create(new \Google\Service\Drive\DriveFile([
+            'name' => 'OCR sementara Bendahara (boleh dihapus)',
+            'mimeType' => 'application/vnd.google-apps.document',
+        ]), [
+            'data' => $isi,
+            'mimeType' => $mime,
+            'uploadType' => 'multipart',
+            'ocrLanguage' => 'id',
+            'fields' => 'id',
+        ]);
+        try {
+            return (string) $this->svc()->files->export($f->getId(), 'text/plain', ['alt' => 'media'])->getBody();
+        } finally {
+            try {
+                $this->svc()->files->delete($f->getId());
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+    }
+
+    /** Foto kamera besar dikecilkan (sisi terpanjang 2400 px) supaya OCR cepat; arah foto HP (EXIF) diluruskan. */
+    private static function kecilkan(string $path, string $mime): string
+    {
+        $asli = file_get_contents($path);
+        $u = @getimagesize($path);
+        // Tanpa ekstensi exif arah foto tidak diketahui; kirim aslinya, Drive meluruskannya sendiri.
+        if (! $u || strlen($asli) < 1_800_000 || ($mime === 'image/jpeg' && ! function_exists('exif_read_data'))) {
+            return $asli;
+        }
+        $img = @imagecreatefromstring($asli);
+        if (! $img) {
+            return $asli;
+        }
+        $putar = $mime === 'image/jpeg' ? [3 => 180, 6 => -90, 8 => 90][@exif_read_data($path)['Orientation'] ?? 1] ?? 0 : 0;
+        if ($putar) {
+            $img = imagerotate($img, $putar, 0);
+        }
+        $skala = min(1, 2400 / max(imagesx($img), imagesy($img)));
+        if ($skala < 1) {
+            $img = imagescale($img, (int) round(imagesx($img) * $skala));
+        }
+        ob_start();
+        $mime === 'image/png' ? imagepng($img) : imagejpeg($img, null, 88);
+
+        return (string) ob_get_clean() ?: $asli;
+    }
+
     public static function viewLink(string $id): string
     {
         return "https://drive.google.com/file/d/{$id}/view?usp=sharing";

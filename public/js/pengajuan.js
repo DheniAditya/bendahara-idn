@@ -10,7 +10,7 @@
     const parseRp = (s) => {
         s = String(s ?? '').trim().replace(/,\d{1,2}$/, '');
         const d = s.replace(/\D+/g, '');
-        return d ? parseInt(d, 10) : 0;
+        return d ? (/^[-(]/.test(s) ? -1 : 1) * parseInt(d, 10) : 0; // minus = diskon / potongan
     };
     const parseNum = (s) => {
         const v = parseFloat(String(s ?? '').replace(',', '.'));

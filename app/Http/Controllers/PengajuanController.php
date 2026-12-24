@@ -486,7 +486,7 @@ class PengajuanController extends Controller
             'items.*.spesifikasi' => ['nullable', 'string', 'max:500'],
             'items.*.volume' => ['required', 'numeric', 'min:0'],
             'items.*.satuan' => ['nullable', 'string', 'max:40'],
-            'items.*.harga' => ['required', 'integer', 'min:0'],
+            'items.*.harga' => ['required', 'integer'], // boleh minus untuk baris diskon / potongan
             'sumber_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
             'lampiran' => Lampiran::ATURAN,
             'lampiran.*' => Lampiran::ATURAN_FILE,

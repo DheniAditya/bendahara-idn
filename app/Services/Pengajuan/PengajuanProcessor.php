@@ -87,6 +87,9 @@ class PengajuanProcessor
         if ($p->total <= 0) {
             throw new RuntimeException('Total pengajuan masih Rp0.');
         }
+        if (! $p->processed_sheet_at && (trim((string) $p->bank) === '' || trim((string) $p->rekening_nomor) === '' || trim((string) $p->rekening_nama) === '')) {
+            throw new RuntimeException('Rekening tujuan belum lengkap. Klik Ubah untuk mengisinya.');
+        }
         $catatan = [];
 
         // 1–2. Sheet Nomor Pengajuan

@@ -684,3 +684,15 @@ body.guest { background: var(--bg); }
 .berkas-list .berkas-aksi { background: #f8fafc; flex-wrap: wrap; }
 .berkas-list .berkas-aksi small { flex: 1; }
 .berkas-list .berkas-aksi .btn { padding: 6px 12px; font-size: 13px; }
+
+/* Hasil baca nota di halaman reimburse / nota tagihan */
+.hasil-baca { margin-top: 14px; border: 1px solid #bfdbfe; border-radius: 12px; background: #f5faff; font-size: 13px; overflow: hidden; }
+.baca-nota { padding: 10px 14px; border-bottom: 1px solid #dbeafe; }
+.baca-nota:last-child { border-bottom: 0; }
+.baca-kepala { display: flex; justify-content: space-between; gap: 12px; }
+.baca-kepala strong { min-width: 0; overflow-wrap: anywhere; }
+.baca-total { font-weight: 800; color: var(--navy); white-space: nowrap; }
+.baca-jumlah { padding: 10px 14px; background: #e6f1ff; }
+.baca-nota ul { list-style: none; margin: 6px 0 0; padding: 0; color: #475569; }
+.baca-nota li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.baca-nota li span:last-child { white-space: nowrap; }
