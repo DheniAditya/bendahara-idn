@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Pengajuan;
 use App\Models\Rekening;
+use App\Services\Pengajuan\NomorPengajuanRepository;
 use App\Services\Pengajuan\SignatureStore;
+use App\Support\RekeningSheet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -146,6 +149,32 @@ class PengaturanController extends Controller
 
         return redirect()->route('pengaturan.rekening')
             ->with('success', 'Rekening '.$rekening->label().($baru ? ' ditambahkan.' : ' diperbarui.'));
+    }
+
+    /** Tambahkan semua rekening di sheet Nomor Pengajuan yang belum ada di daftar. Yang sudah ada tidak diubah. */
+    public function rekeningImpor(NomorPengajuanRepository $repo): RedirectResponse
+    {
+        try {
+            $hasil = RekeningSheet::kumpulkan($repo->kolomRekening());
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()->route('pengaturan.rekening')->with('error', 'Gagal membaca sheet Nomor Pengajuan: '.$e->getMessage());
+        }
+
+        $ada = Rekening::all();
+        $baru = array_filter($hasil['rekening'], fn ($r) => ! $ada->contains(fn ($x) => $x->cocok($r['nomor'])));
+        DB::transaction(function () use ($baru) {
+            foreach ($baru as $r) {
+                Rekening::create(['bank' => $r['bank'], 'nomor' => $r['nomor'], 'nama' => $r['nama']]);
+            }
+        });
+
+        $sudah = count($hasil['rekening']) - count($baru);
+        $balik = redirect()->route('pengaturan.rekening')->with('success',
+            ($baru ? count($baru).' rekening baru ditambahkan dari sheet Nomor Pengajuan' : 'Tidak ada rekening baru di sheet Nomor Pengajuan').($sudah ? ", {$sudah} sudah ada di daftar." : '.'));
+
+        return $hasil['dilewati'] ? $balik->with('catatan', array_map(fn ($d) => 'Tidak diimpor: '.$d, $hasil['dilewati'])) : $balik;
     }
 
     public function rekeningHapus(Rekening $rekening): RedirectResponse

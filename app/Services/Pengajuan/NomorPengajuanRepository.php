@@ -26,6 +26,12 @@ class NomorPengajuanRepository
         return $this->sheets->get($this->id(), $this->tab().'!A1:H5000');
     }
 
+    /** @return string[] isi kolom E (Rekening), tanpa baris judul */
+    public function kolomRekening(): array
+    {
+        return array_map(fn ($r) => (string) ($r[0] ?? ''), $this->sheets->get($this->id(), $this->tab().'!E2:E5000'));
+    }
+
     public function analyze(string $perihal, string $rekeningNomor, int $nominal): array
     {
         return NomorPengajuanCalculator::analyze(

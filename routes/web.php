@@ -29,6 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/pengaturan/tanda-tangan/{key}', [PengaturanController::class, 'unggah'])->name('pengaturan.ttd.unggah');
     Route::get('/pengaturan/rekening', [PengaturanController::class, 'rekening'])->name('pengaturan.rekening');
     Route::post('/pengaturan/rekening', [PengaturanController::class, 'rekeningSimpan'])->name('pengaturan.rekening.store');
+    Route::post('/pengaturan/rekening/impor', [PengaturanController::class, 'rekeningImpor'])->name('pengaturan.rekening.impor');
     Route::put('/pengaturan/rekening/{rekening}', [PengaturanController::class, 'rekeningSimpan'])->name('pengaturan.rekening.update');
     Route::delete('/pengaturan/rekening/{rekening}', [PengaturanController::class, 'rekeningHapus'])->name('pengaturan.rekening.destroy');
     Route::delete('/pengaturan/tanda-tangan/{key}', [PengaturanController::class, 'hapus'])->name('pengaturan.ttd.hapus');

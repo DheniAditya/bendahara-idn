@@ -15,6 +15,10 @@
             <label class="sr-only" for="cari-rekening">Cari rekening</label>
             <input id="cari-rekening" type="search" name="q" value="{{ $q }}" placeholder="Cari nama, nomor, bank…">
         </form>
+        <form method="post" action="{{ route('pengaturan.rekening.impor') }}" onsubmit="return confirm('Tambahkan semua rekening dari sheet Nomor Pengajuan yang belum ada di daftar?\n\nRekening yang sudah tersimpan tidak diubah.')">
+            @csrf
+            <button class="btn" title="Tambahkan rekening dari sheet Nomor Pengajuan yang belum ada di daftar">Impor dari sheet</button>
+        </form>
         <a class="btn primary" href="{{ route('pengaturan.rekening', ['tambah' => 1]) }}">+ Tambah rekening baru</a>
     </div>
     @endunless
